@@ -1,0 +1,612 @@
+/* =========================================================
+   PERFIL
+   ========================================================= */
+
+#perfil-icone {
+    width: 42px;
+    height: 42px;
+    overflow: hidden;
+    flex: 0 0 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background: var(--accent);
+    color: #fff;
+
+    font-weight: bold;
+    font-size: 1rem;
+
+    transition: transform 0.3s ease;
+}
+
+#perfil-icone img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#perfil-icone img[hidden] {
+    display: none;
+}
+
+#link-perfil {
+    display: inline-flex;
+    border-radius: 50%;
+}
+
+#link-perfil:hover #perfil-icone {
+    transform: scale(1.1);
+}
+
+
+/* =========================================================
+   MAIN
+   ========================================================= */
+
+main {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+
+    min-height: 80vh;
+}
+
+
+/* =========================================================
+   SIDEBAR - USUÁRIO
+   ========================================================= */
+
+#usuario {
+    padding: 30px 20px;
+
+    background-color: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+
+    animation: fadeUp 1s ease;
+}
+
+
+/* =========================================================
+   BOAS-VINDAS
+   ========================================================= */
+
+#boas-vindas {
+    margin-bottom: 30px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+}
+
+#boas-vindas p {
+    color: var(--text-secondary);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+}
+
+
+/* =========================================================
+   AÇÕES DO USUÁRIO
+   ========================================================= */
+
+#acoes-usuario {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#acoes-usuario article {
+    padding: 15px;
+
+    background-color: var(--bg-tertiary);
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    transition:
+        transform 0.3s ease,
+        border-color 0.3s ease,
+        background-color 0.3s ease;
+}
+
+#acoes-usuario article:hover {
+    transform: translateY(-3px);
+
+    border-color: var(--accent);
+}
+
+#acoes-usuario a {
+    display: inline-block;
+
+    margin-top: 10px;
+
+    color: var(--accent);
+
+    text-decoration: none;
+
+    transition: color 0.2s ease;
+}
+
+#acoes-usuario a:hover {
+    color: var(--accent-hover);
+}
+
+
+/* =========================================================
+   ÁREA DOS PROJETOS
+   ========================================================= */
+
+#meus-projetos {
+    padding: 15px 15px 50px 15px;
+
+    animation: fadeUp 1.2s ease;
+}
+
+#meus-projetos>header {
+    margin-bottom: 25px;
+}
+
+
+/* =========================================================
+   GRID DOS PROJETOS
+   ========================================================= */
+
+#lista-projetos {
+    display: grid;
+
+    grid-template-columns: repeat(auto-fit,
+            minmax(320px, 1fr));
+
+    gap: 20px;
+
+    align-items: stretch;
+}
+
+
+/* =========================================================
+   CARD DO PROJETO
+   ========================================================= */
+
+.projeto {
+    min-width: 0;
+
+    padding: 22px;
+
+    display: flex;
+    flex-direction: column;
+
+    background-color: var(--bg-secondary);
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+
+    transition:
+        transform 0.3s ease,
+        border-color 0.3s ease,
+        box-shadow 0.3s ease;
+}
+
+.projeto:hover {
+    transform: translateY(-5px);
+
+    border-color: var(--accent);
+
+    box-shadow:
+        0 8px 25px rgba(0, 0, 0, 0.25);
+}
+
+
+/* =========================================================
+   HEADER DO CARD
+   ========================================================= */
+
+.projeto>header {
+    margin-bottom: 18px;
+
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    gap: 15px;
+}
+
+.projeto>header h3 {
+    margin: 0;
+
+    color: var(--text-primary);
+
+    font-size: 1.2rem;
+    line-height: 1.3;
+
+    word-break: break-word;
+}
+
+
+/* =========================================================
+   VISIBILIDADE
+   ========================================================= */
+
+.visibilidade {
+    flex-shrink: 0;
+
+    padding: 5px 9px;
+
+    border-radius: 20px;
+
+    font-size: 0.75rem;
+    font-weight: 600;
+
+    border: 1px solid var(--border);
+}
+
+
+/* Público */
+
+.visibilidade.public {
+    color: #3fb950;
+
+    background-color: rgba(63, 185, 80, 0.1);
+
+    border-color: rgba(63, 185, 80, 0.35);
+}
+
+
+/* Privado */
+
+.visibilidade.privado {
+    color: #f0883e;
+
+    background-color: rgba(240, 136, 62, 0.1);
+
+    border-color: rgba(240, 136, 62, 0.35);
+}
+
+
+/* =========================================================
+   CONTEÚDO DO CARD
+   ========================================================= */
+
+.projeto>section {
+    flex: 1;
+
+    margin-bottom: 20px;
+}
+
+.projeto>section p {
+    margin: 0;
+
+    color: var(--text-secondary);
+
+    font-size: 0.95rem;
+    line-height: 1.6;
+
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+
+    overflow: hidden;
+}
+
+
+/* =========================================================
+   FOOTER DO CARD
+   ========================================================= */
+
+.projeto>footer {
+    margin-top: auto;
+
+    padding-top: 18px;
+
+    border-top: 1px solid var(--border);
+}
+
+.projeto>footer nav ul {
+    margin: 0;
+    padding: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    list-style: none;
+}
+
+.projeto>footer a {
+    padding: 10px;
+    background-color: aqua;
+    border-radius: 10px;
+    color: black;
+}
+
+
+/* =========================================================
+   EXCLUIR - ESQUERDA
+   ========================================================= */
+
+.acao-excluir {
+    display: flex;
+    align-items: center;
+}
+
+.btn-excluir {
+    height: 36px;
+
+    padding: 0 13px;
+
+    background: transparent !important;
+
+    border: 1px solid var(--border) !important;
+    border-radius: 6px;
+
+    color: var(--text-secondary) !important;
+
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.btn-excluir:hover {
+    background-color: rgba(248, 81, 73, 0.08) !important;
+
+    border-color: #f85149 !important;
+
+    color: #f85149 !important;
+
+    transform: translateY(-1px);
+}
+
+
+/* =========================================================
+   VER + EDITAR - DIREITA
+   ========================================================= */
+
+.acoes-projeto {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+}
+
+
+/* Links */
+
+.acoes-projeto a {
+    height: 36px;
+
+    padding: 0 13px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    box-sizing: border-box;
+
+    border-radius: 6px;
+
+    background-color: var(--accent);
+    border: 1px solid var(--accent);
+
+    color: #fff;
+
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1;
+
+    text-decoration: none;
+
+    transition:
+        background-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.acoes-projeto a:hover {
+    background-color: var(--accent-hover);
+
+    color: #fff;
+
+    transform: translateY(-1px);
+}
+
+
+/* =========================================================
+   DENÚNCIAS
+   ========================================================= */
+
+#lista-denuncias {
+    padding: 30px;
+
+    animation: fadeUp 1.2s ease;
+}
+
+#lista-denuncias>header {
+    margin-bottom: 25px;
+}
+
+#lista-denuncias {
+    display: grid;
+
+    grid-template-columns: repeat(auto-fit,
+            minmax(320px, 1fr));
+
+    gap: 20px;
+}
+
+.denuncia_usuario,
+.denuncia_projeto,
+.denuncia_comentario {
+    padding: 20px;
+
+    background-color: var(--bg-secondary);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    transition:
+        transform 0.3s ease,
+        border-color 0.3s ease;
+}
+
+.denuncia_usuario:hover,
+.denuncia_projeto:hover,
+.denuncia_comentario:hover {
+    transform: translateY(-5px);
+
+    border-color: var(--accent);
+}
+
+.denuncia_usuario p,
+.denuncia_projeto p,
+.denuncia_comentario p {
+    color: var(--text-secondary);
+}
+
+
+/* =========================================================
+   LINKS GERAIS
+   ========================================================= */
+
+a {
+    color: #58a6ff;
+
+    text-decoration: none;
+
+    transition: color 0.2s ease;
+}
+
+a:hover {
+    color: var(--accent-hover);
+}
+
+
+/* =========================================================
+   FOOTER DA PÁGINA
+   ========================================================= */
+
+#footer {
+    padding: 15px;
+
+    background-color: #010409;
+
+    border-top: 1px solid var(--border);
+
+    color: var(--text-secondary);
+
+    font-size: 0.8rem;
+
+    text-align: center;
+}
+
+
+/* =========================================================
+   RESPONSIVIDADE - TABLET
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+    main {
+        grid-template-columns: 1fr;
+    }
+
+    #usuario {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    #acoes-usuario {
+        display: grid;
+
+        grid-template-columns: repeat(auto-fit,
+                minmax(200px, 1fr));
+    }
+}
+
+
+/* =========================================================
+   RESPONSIVIDADE - MOBILE
+   ========================================================= */
+
+@media (max-width: 600px) {
+
+    #meus-projetos,
+    #lista-denuncias {
+        padding: 20px 20px 60px 20px;
+    }
+
+    #lista-projetos {
+        grid-template-columns: 1fr;
+    }
+
+    .projeto {
+        padding: 18px;
+    }
+
+    .projeto>header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .projeto>footer nav ul {
+        gap: 10px;
+    }
+
+    .acoes-projeto {
+        flex-wrap: wrap;
+    }
+}
+
+
+/* =========================================================
+   MOBILE PEQUENO
+   ========================================================= */
+
+@media (max-width: 400px) {
+
+    #meus-projetos,
+    #lista-denuncias {
+        padding: 15px;
+    }
+
+    .projeto {
+        padding: 15px;
+    }
+
+    .projeto>footer nav ul {
+        align-items: stretch;
+    }
+
+    .acao-excluir,
+    .acoes-projeto {
+        flex-wrap: wrap;
+    }
+
+    .acoes-projeto a,
+    .btn-excluir {
+        height: 36px;
+    }
+}
