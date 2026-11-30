@@ -1553,7 +1553,6 @@ class AvaliacaoDAO
         global $conn;
 
         $id = (int) $identificador;
-
         $stmt = $conn->prepare('DELETE FROM avaliacao WHERE id = ?');
 
         if (!$stmt) return;

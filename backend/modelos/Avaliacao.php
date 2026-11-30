@@ -10,24 +10,41 @@ class Avaliacao
     private DateTime $data_criacao;
     private Projeto $projeto;
     private Usuario $usuario;
+<<<<<<< HEAD
     private bool $curtiu = false;
+=======
+
+>>>>>>> 8899227164f21c7d1695d7c5513522e99c89740c
 
     public function __construct(
         int $nota,
         Projeto $projeto,
         Usuario $usuario,
         ?DateTime $data_criacao = null,
+<<<<<<< HEAD
         ?int $id = null,
         bool $curtiu = false
+=======
+        ?int $id = null
+>>>>>>> 8899227164f21c7d1695d7c5513522e99c89740c
     ) {
         $this->id = $id;
         $this->setNota($nota);
         $this->projeto = $projeto;
         $this->usuario = $usuario;
         $this->data_criacao = $data_criacao ?? new DateTime();
+<<<<<<< HEAD
         $this->curtiu = $curtiu;
     }
 
+=======
+    }
+
+
+    
+
+
+>>>>>>> 8899227164f21c7d1695d7c5513522e99c89740c
     public function getId(): int
     {
         return $this->id;
@@ -86,6 +103,7 @@ class Avaliacao
     {
         return $this->usuario;
     }
+<<<<<<< HEAD
 
     public function curtir(): void
     {
@@ -103,3 +121,6 @@ class Avaliacao
         return $this->curtiu;
     }
 }
+=======
+}
+>>>>>>> 8899227164f21c7d1695d7c5513522e99c89740c
