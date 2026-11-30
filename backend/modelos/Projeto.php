@@ -23,10 +23,6 @@ class Projeto extends Denunciado
     private StatusProjeto $status;
     private NivelProjeto $nivel;
 
-<<<<<<< HEAD
-=======
-
->>>>>>> 8899227164f21c7d1695d7c5513522e99c89740c
     public function __construct(
         string $titulo,
         string $descricao,
@@ -58,13 +54,6 @@ class Projeto extends Denunciado
         $this->tags = $tags;
     }
 
-<<<<<<< HEAD
-=======
-
-    
-
-
->>>>>>> 8899227164f21c7d1695d7c5513522e99c89740c
     public function getId(): int
     {
         return $this->id;

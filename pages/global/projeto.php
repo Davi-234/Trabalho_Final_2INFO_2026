@@ -2,6 +2,9 @@
 <html lang="en">
 
 <?php
+require_once __DIR__ . '/../../backend/seguranca/sessao.php';
+$csrfToken = obterTokenCsrf();
+
 require_once __DIR__ . "\..\..\backend\dao\dao.php";
 require_once __DIR__ . "\..\..\backend\servicos\service.php";
 $obj = (new ProjetoService(new ProjetoDAO()))->get(intval($_GET["id"], 10));
@@ -59,9 +62,9 @@ try {
   </header>
 
   <!-- ================= MAIN ================= -->
-  <main>
+  <main style="width: 100%;">
     <!-- Projeto -->
-    <section id="projeto">
+    <section id="projeto" style="min-width: 30%;">
       <header>
         <h2><?php echo $obj->getTitulo(); ?></h2>
         <p>Por:
@@ -151,36 +154,23 @@ try {
       </header>
 
       <!-- Adicionar comentário -->
-      <section id="adicionar-comentario">
-        <label for="comentario">Adicionar comentário</label>
+      <section id="adicionar-comentario" style="display:flex;flex-direction: column;">
         <textarea id="comentario" name="comentario" rows="4" placeholder="Escreva seu comentário..."></textarea>
-        <button class="btn" type="submit" id="publicarComentario">Publicar</button>
+        <button class="btn" type="button" id="publicarComentario">Publicar</button>
       </section>
-
       <!-- Lista de comentários -->
       <section id="lista-comentarios">
-        <!-- Comentário 1 -->
-        <article class="comentario">
-          <header>
-            <p><strong>Usuario1</strong></p>
-            <p>Publicado em: 01/05/2026</p>
-          </header>
-
-          <section>
-            <p>
-              Muito bom projeto! Gostei bastante da organização do código.
-            </p>
-          </section>
-
-          <footer>
-            <nav>
-              <ul>
-                <li><a href="#">Denunciar</a></li>
-                <li><a href="#">Responder</a></li>
-              </ul>
-            </nav>
-          </footer>
-        </article>
+        <?php
+        $comentarios = (new ComentarioService(new ComentarioDAO()))->getTodosProjeto($obj);
+        if ($comentarios === null) echo "Ninguém comentou nada :(";
+        else foreach ($comentarios as $coment) {
+          echo "<article class=\"comentario\">" .
+            "<header><p><strong>{$coment->getDono()->getNome()}</strong></p><p>Publicado em: {$coment->getData()}</p></header>" .
+            "<section><p>{$coment->getConteudo()}</p></section>" .
+            "<footer><nav><ul><li><a href=" #">Denunciar</a></li><li><a href="#">Responder</a></li></ul></nav></footer></article>"
+          ;
+        }
+        ?>
       </section>
 
     </section>
@@ -197,7 +187,7 @@ try {
   });
 </script>
 <script>
-  $("#denunciar button, #denuncia_btn").on("click", aparecer_tela_denuncia());
+  $("#denunciar button, #denuncia_btn").on("click", aparecer_tela_denuncia);
 
   function aparecer_tela_denuncia() {
     const modal_window = $(`
@@ -229,16 +219,16 @@ try {
     }
 
     try {
-      const response = await fetch("postarComentario.php", {
+      const response = await fetch("../../backend/controladores/postarComentario.php", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          id_u: <?php echo json_encode($_SESSION['usuario_id'] ?? null); ?>,
+          id_u: <?php echo json_encode($_SESSION['usuario_id']); ?>,
           id_p: <?php echo intval($_GET["id"]); ?>,
           resposta: texto,
-          data: new Date().toISOString() 
+          data: new Date().toISOString()
         })
       });
 
@@ -247,11 +237,15 @@ try {
 
       $("#comentario").val("");
 
+      try {
+        location.reload();
+      } catch (erro) {
+        console.error('Erro ao enviar comentário:', erro);
+      }
     } catch (erro) {
       console.error("Erro ao enviar comentário:", erro);
     }
   });
 </script>
-
 
 </html>

@@ -1072,6 +1072,7 @@ class ProjetoDAO
 
 class ComentarioDAO
 {
+    
     public function add(?Comentario $comentario, string $conteudo = null, DateTime $data = null, int $usuario_id = null, int $projeto_id = null, int $comentario_pai_id = null): bool
     {
         global $conn;
@@ -1106,6 +1107,39 @@ class ComentarioDAO
         $stmt->close();
 
         return $ok;
+    }
+
+    public function getTodosProjeto(Projeto $proj): ?array
+    {
+        global $conn;
+
+        $stmt = $conn->prepare('SELECT * FROM comentario WHERE projeto_id = ? and comentario_pai_id == null');
+        if (!$stmt) return null;
+
+        $stmt->bind_param('i', $proj->getId());
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return null;
+        }
+
+        $dados = $stmt->get_result()->fetch_assoc();
+        if (!$dados) return null;
+
+        if (!$proj) return null;
+
+        $comentarios = [];
+        while ($dados) {
+            $comentarios[] = new Comentario(
+                (new UsuarioDAO())->get((int) $dados['usuario_id']),
+                $dados[" descricao"],
+                $proj,
+                null,
+                $dados["data"],
+                $dados["id"]
+            );
+        }
+
+        return $comentarios;
     }
 
     /**

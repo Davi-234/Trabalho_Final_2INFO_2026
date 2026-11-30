@@ -491,6 +491,13 @@ class ComentarioService
         }
     }
 
+    public function getTodosProjeto(Projeto $proj): ?array
+    {
+        if ((new ProjetoService(new ProjetoDAO()))->get($proj->getId()) == null) return null;
+        if ($proj->getId() <= 0) return null;
+        return $this->comentarioDAO->get($proj->getId());
+    }
+
     public function get(int $id): ?Comentario
     {
         if ($id <= 0) return null;
