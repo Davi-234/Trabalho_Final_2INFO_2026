@@ -490,6 +490,18 @@ class ComentarioService
         $this->comentarioDAO = $comentarioDAO;
     }
 
+    public function getFilhos(int $id_pai) : array {
+        if ($id_pai <= 0) throw new Exception("Id inválido");
+        $comentarios = $this->comentarioDAO->getFilhos($id_pai);
+        if ($comentarios===null) throw new PDOException("A Consulta não retornou nada");
+        return $comentarios;
+    }
+
+    public function count_respostas(int $pai_id)
+    {
+        return $this->comentarioDAO->count_respostas($pai_id);
+    }
+    
     public function count_projeto(int $projeto_id)
     {
         return $this->comentarioDAO->count_projeto($projeto_id);

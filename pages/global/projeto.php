@@ -16,7 +16,6 @@ $avaliacao_usuario = null;
 try {
   $avaliacoes = (new AvaliacaoService(new AvaliacaoDAO()))->getTodasProjeto(intval($_GET["id"], 10));
   foreach ($avaliacoes as $a) {
-    if ($a->getFavorito()) $favoritos++;
     if ($a->getCurtida()) $curtidas++;
     if ($a->getUsuario()->getId() === $_SESSION['usuario_id']) $avaliacao_usuario = $a;
   }
@@ -41,6 +40,16 @@ try {
     .comentario header {
       display: flex;
       flex-direction: column;
+    }
+
+    .comentario footer {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .comentario {
+      display: flex;
+      flex-direction: row;
     }
   </style>
 </head>
@@ -173,17 +182,21 @@ try {
           foreach ($comentarios as $coment) {
             $btn_mutavel_id = "denunciar_coment";
             $btn_mutavel_name = "Denunciar";
+            $nome_dono = $coment->getDono()->getNome();
 
             // Se for o comentário do usuário logado ele pode editar
             if ($coment->getDono()->getId() === intval($_SESSION["usuario_id"])) {
               $btn_mutavel_id = "editar_coment";
               $btn_mutavel_name = "Editar";
+              $nome_dono .= " (Você)";
             }
 
+            $qt_respostas = (new ComentarioService(new ComentarioDAO()))->count_respostas($coment->getId());
             echo "<article class=\"comentario\" aria_id=\"{$coment->getId()}\">" .
-              "<header><p><strong>{$coment->getDono()->getNome()}</strong></p><br><p>Publicado em: <span class=\"data_hora\">{$coment->getDataPostagem()->format("d/m/Y H:i:s")}</span></p></header>" .
+              "<header><p><strong>{$nome_dono}</strong></p><br><p>Publicado em: <span class=\"data_hora\">{$coment->getDataPostagem()->format("d/m/Y H:i:s")}</span></p></header>" .
               "<section><p>{$coment->getConteudo()}</p></section>" .
-              "<footer><nav><ul><li class=\"$btn_mutavel_id\"><a href=\"\">$btn_mutavel_name</a></li><li><a href=\"#\">Responder</a></li></ul></nav></footer></article>";
+              "<footer><nav><ul><li class=\"$btn_mutavel_id\"><a href=\"editarComentario.php?id={$coment->getId()}\">$btn_mutavel_name</a></li><li><a href=\"responderComentarios.php?id={$coment->getId()}\">Responder</a></li></ul></nav>".
+              "<nav><a href=\"responderComentarios.php?id={$coment->getId()}\">Mostrar Respostas ($qt_respostas)</a></nav></footer></article>";
           }
         ?>
       </section>

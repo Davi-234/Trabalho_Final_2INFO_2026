@@ -52,7 +52,7 @@ $csrfToken = obterTokenCsrf();
         <nav>
             <ul>
                 <li><a href="home.php">Home</a></li>
-                <li><a href="../global/explorar.html">Explorar</a></li>
+                <li><a href="../global/explorar.php">Explorar</a></li>
             </ul>
         </nav>
     </header>

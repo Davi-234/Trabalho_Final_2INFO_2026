@@ -1094,13 +1094,58 @@ class ProjetoDAO
     }
 }
 
-/**
- * Insere um comentário com autor, projeto e, se existir, comentário pai.
- * Retorna se o INSERT foi executado.
- */
-
 class ComentarioDAO
 {
+    public function getFilhos(int $id_pai) : ?array {
+        global $conn;
+
+        $stmt = $conn->prepare('SELECT * FROM comentario WHERE comentario_pai_id = ?');
+        if (!$stmt) return null;
+
+        $stmt->bind_param('i', $id_pai);
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return null;
+        }
+
+        $resultado = $stmt->get_result();
+
+        $comentarios = [];
+        while ($dados = $resultado->fetch_assoc()) {
+            $comentarios[] = new Comentario(
+                (new UsuarioDAO())->get((int) $dados['usuario_id']),
+                $dados["descricao"],
+                (new ProjetoDAO())->get(intval($dados['projeto_id'])),
+                (new ComentarioDAO())->get($id_pai),
+                new DateTime($dados['data']),
+                $dados["id"]
+            );
+        }
+
+        return $comentarios;
+    }
+
+    public function count_respostas(int $pai_id)
+    {
+        global $conn;
+
+        $stmt = $conn->prepare('SELECT count(id) as total FROM comentario WHERE comentario_pai_id = ?');
+        if (!$stmt) return null;
+
+        $stmt->bind_param('i', $pai_id);
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return null;
+        }
+
+        $resultado = $stmt->get_result();
+        $linha = $resultado->fetch_assoc();
+
+        $stmt->close();
+
+        return (int) $linha['total'];
+    }
+
     public function count_projeto(int $projeto_id)
     {
         global $conn;

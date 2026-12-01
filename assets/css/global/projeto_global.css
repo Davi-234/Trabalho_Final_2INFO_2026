@@ -137,31 +137,33 @@ Coração feito com pseudo-elementos
 }
 
 .rating {
-  display: flex;
-  flex-direction: row-reverse; /* importante para o efeito */
-  justify-content: flex-start;
+    display: flex;
+    flex-direction: row-reverse;
+    /* importante para o efeito */
+    justify-content: flex-start;
 }
 
 .rating input {
-  display: none; /* esconde os radios */
+    display: none;
+    /* esconde os radios */
 }
 
 .rating label {
-  font-size: 30px;
-  color: gray;
-  cursor: pointer;
-  transition: color 0.2s;
+    font-size: 30px;
+    color: gray;
+    cursor: pointer;
+    transition: color 0.2s;
 }
 
 /* Quando passa o mouse */
 .rating label:hover,
-.rating label:hover ~ label {
-  color: gold;
+.rating label:hover~label {
+    color: gold;
 }
 
 /* Quando seleciona */
-.rating input:checked ~ label {
-  color: gold;
+.rating input:checked~label {
+    color: gold;
 }
 
 #avaliacao button {
@@ -267,6 +269,7 @@ Design inovador:
     gap: 15px;
 
     position: relative;
+    flex-direction: row;
 }
 
 /* Linha lateral (efeito thread) */
@@ -324,7 +327,6 @@ Design inovador:
 .comentario section:hover {
     border-color: var(--accent);
 }
-
 /* ===================== RESPONSIVIDADE ===================== */
 
 @media (max-width: 768px) {
