@@ -27,10 +27,14 @@ CREATE TABLE IF NOT EXISTS `dev_share`.`usuario` (
   `perfil_lattes` VARCHAR(300) NULL,
   `tipo` ENUM('adm', 'comum') NOT NULL,
   `foto_perfil` VARCHAR(300) NULL DEFAULT NULL,
+  `email_confirmado` TINYINT(1) NOT NULL DEFAULT 1,
+  `token_confirmacao_hash` CHAR(64) NULL,
+  `token_confirmacao_expira_em` DATETIME NULL,
   PRIMARY KEY (`id`),
   UNIQUE INDEX `email_unique` (`email` ASC) VISIBLE,
   UNIQUE INDEX `link_github_unique` (`link_github` ASC) VISIBLE,
-  UNIQUE INDEX `link_linkedin_unique` (`link_linkedin` ASC) VISIBLE)
+  UNIQUE INDEX `link_linkedin_unique` (`link_linkedin` ASC) VISIBLE,
+  UNIQUE INDEX `token_confirmacao_hash_unique` (`token_confirmacao_hash` ASC) VISIBLE)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb3;
 
@@ -51,7 +55,6 @@ CREATE TABLE IF NOT EXISTS `dev_share`.`recuperacao_senha` (
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb3;
 
-
 -- -----------------------------------------------------
 -- Table `dev_share`.`projeto`
 -- -----------------------------------------------------
@@ -70,6 +73,7 @@ CREATE TABLE IF NOT EXISTS `dev_share`.`projeto` (
   `usuario_id` INT NOT NULL,
   PRIMARY KEY (`id`),
   INDEX `fk_projeto_usuario_idx` (`usuario_id` ASC) VISIBLE,
+  UNIQUE INDEX `uk_projeto_usuario_nome` (`usuario_id` ASC, `nome` ASC) VISIBLE,
   CONSTRAINT `fk_projeto_usuario`
     FOREIGN KEY (`usuario_id`)
     REFERENCES `dev_share`.`usuario` (`id`)
@@ -84,7 +88,7 @@ DEFAULT CHARACTER SET = utf8mb3;
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `dev_share`.`avaliacao` (
   `id` INT NOT NULL AUTO_INCREMENT,
-  `nota` INT UNSIGNED NOT NULL CHECK (`nota` <= 10),
+  `nota` INT UNSIGNED NOT NULL CHECK (`nota` BETWEEN 1 AND 5),
   `data_criacao` TIMESTAMP NOT NULL DEFAULT  CURRENT_TIMESTAMP,
   `projeto_id` INT NOT NULL,
   `usuario_id` INT NOT NULL,

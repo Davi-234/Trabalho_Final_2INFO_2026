@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
-exigirUsuarioAutenticado();
-$csrfToken = obterTokenCsrf();
+verificarUsuarioLogado();
+$csrfToken = pegarTokenDeSeguranca();
 ?>
 <!-- Essa página aparece para o usuário dono do perfil -->
 <!DOCTYPE html>
@@ -20,6 +20,12 @@ $csrfToken = obterTokenCsrf();
     <link rel="stylesheet" href="../../assets/css/utilidades/header.css">
     <link rel="stylesheet" href="../../assets/css/utilidades/formularios.css">
     <link rel="icon" type="image/png" href="../../assets/images/logo.png">
+
+    <style>
+        .ocultar_btn {
+            display: none;
+        }
+    </style>
 </head>
 
 <body>
@@ -53,7 +59,7 @@ $csrfToken = obterTokenCsrf();
                     <img id="avatar-imagem" alt="Foto de perfil" hidden>
                 </div>
                 <input id="imagem-perfil" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-                <button type="button" class="btn" id="editar-imagem">Editar imagem</button>
+                <button type="button" class="btn ocultar_btn ocultos" id="editar-imagem">Editar imagem</button>
                 <p id="mensagem-imagem" role="status" aria-live="polite"></p>
             </section>
 
@@ -89,9 +95,10 @@ $csrfToken = obterTokenCsrf();
                 </fieldset>
             </section>
 
-            <section id="btns_alterar">
-                <button type="submit" class="btn" id="salvar_perfil">Salvar alterações</button>
-                <button type="button" class="btn" id="excluir_conta">Excluir conta</button>
+            <section id="btns_alterar" style="gap: 5px;">
+                <button type="submit" class="btn ocultar_btn ocultos" id="salvar_perfil">Salvar alterações</button>
+                <button type="button" class="btn ocultar_btn ocultos" id="excluir_conta">Excluir conta</button>
+                <button type="button" class="btn" id="atualizar_dados">Atualizar Perfil</button>
             </section>
         </form>
     </main>
@@ -102,5 +109,20 @@ $csrfToken = obterTokenCsrf();
     </footer>
 </body>
 <script src="../../assets/js/usuario/perfil.js"></script>
-
+<script>
+    const atualizar_dados = document.getElementById("atualizar_dados");
+    atualizar_dados.addEventListener("click", function() {
+        Array.from(document.getElementsByClassName("ocultos")).forEach(element => {
+            element.classList.toggle("ocultar_btn");
+        });
+        atualizar_dados.classList.toggle("ocultar_btn");
+    });
+    const salvar_update = document.getElementById("salvar_perfil");
+    salvar_update.addEventListener("click", function() {
+        Array.from(document.getElementsByClassName("ocultos")).forEach(element => {
+            element.classList.toggle("ocultar_btn");
+        });
+        atualizar_dados.classList.toggle("ocultar_btn");
+    });
+</script>
 </html>

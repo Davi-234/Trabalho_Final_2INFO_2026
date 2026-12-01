@@ -10,37 +10,34 @@ class Avaliacao
     private DateTime $data_criacao;
     private Projeto $projeto;
     private Usuario $usuario;
-
+    private bool $curtiu = false;
 
     public function __construct(
         int $nota,
         Projeto $projeto,
         Usuario $usuario,
         ?DateTime $data_criacao = null,
-        ?int $id = null
+        ?int $id = null,
+        bool $curtiu = false
     ) {
         $this->id = $id;
-        $this->setNota($nota);
+        $this->mudarNota($nota);
         $this->projeto = $projeto;
         $this->usuario = $usuario;
         $this->data_criacao = $data_criacao ?? new DateTime();
+        $this->curtiu = $curtiu;
     }
 
-
-    
-
-
-    public function getId(): int
+    public function pegarId(): int
     {
         return $this->id;
     }
 
-
-    public function setNota(int $nota): void
+    public function mudarNota(int $nota): void
     {
-        if ($nota < 0 || $nota > 10) {
+        if ($nota < 1 || $nota > 5) {
             throw new InvalidArgumentException(
-                "A nota deve estar entre 0 e 10."
+                "A nota deve estar entre 1 e 5."
             );
         }
 
@@ -48,44 +45,60 @@ class Avaliacao
     }
 
 
-    public function getNota(): int
+    public function pegarNota(): int
     {
         return $this->nota;
     }
 
 
-    public function setDataCriacao(DateTime $data_criacao): void
+    public function mudarDataCriacao(DateTime $data_criacao): void
     {
         $this->data_criacao = $data_criacao;
     }
 
 
-    public function getDataCriacao(): DateTime
+    public function pegarDataCriacao(): DateTime
     {
         return $this->data_criacao;
     }
 
 
-    public function setProjeto(Projeto $projeto): void
+    public function mudarProjeto(Projeto $projeto): void
     {
         $this->projeto = $projeto;
     }
 
 
-    public function getProjeto(): Projeto
+    public function pegarProjeto(): Projeto
     {
         return $this->projeto;
     }
 
 
-    public function setUsuario(Usuario $usuario): void
+    public function mudarUsuario(Usuario $usuario): void
     {
         $this->usuario = $usuario;
     }
 
 
-    public function getUsuario(): Usuario
+    public function pegarUsuario(): Usuario
     {
         return $this->usuario;
+    }
+
+    public function curtir(): void
+    {
+        $this->curtiu = true;
+    }
+
+
+    public function tirarCurtida(): void
+    {
+        $this->curtiu = false;
+    }
+
+    public function pegarCurtida(): bool
+    {
+        return $this->curtiu;
     }
 }

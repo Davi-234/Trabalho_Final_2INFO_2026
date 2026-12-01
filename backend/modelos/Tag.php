@@ -18,19 +18,19 @@ class Tag
     
 
 
-    public function getId(): int
+    public function pegarId(): int
     {
         return $this->id;
     }
 
 
-    public function setNome(string $nome): void
+    public function mudarNome(string $nome): void
     {
         $this->nome = $nome;
     }
 
 
-    public function getNome(): string
+    public function pegarNome(): string
     {
         return $this->nome;
     }

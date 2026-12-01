@@ -101,7 +101,7 @@ main {
 Coração feito com pseudo-elementos
 */
 
-#curtir button {
+#curtir #coracao {
     margin-top: 10px;
     margin-left: 50px;
 
@@ -117,12 +117,12 @@ Coração feito com pseudo-elementos
 }
 
 /* Coração visual */
-#curtir button::before {
+#curtir #coracao::before {
     content: "❤";
 }
 
 /* Hover */
-#curtir button:hover {
+#curtir #coracao:hover {
     color: var(--danger);
     transform: scale(1.2);
 }

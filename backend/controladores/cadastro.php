@@ -1,18 +1,13 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../utilidades/util.php';
 
-function Cadastro(int $status, bool $sucesso, string $mensagem): void
+function responderCadastro(int $status, bool $sucesso, string $mensagem): void
 {
-	http_response_code($status);
-	echo json_encode(
-		['sucesso' => $sucesso, 'mensagem' => $mensagem],
-		JSON_UNESCAPED_UNICODE
-	);
-	exit;
+	responderMensagem($status, $mensagem, $sucesso);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-	Cadastro(405, false, 'Método não permitido.');
+	responderCadastro(405, false, 'Método não permitido.');
 }
 
 $nome = $_POST['nome'] ?? null;
@@ -22,14 +17,14 @@ $linkGithub = $_POST['link_github'] ?? null;
 $linkLinkedin = $_POST['link_linkedin'] ?? null;
 
 if (!is_string($nome) || !is_string($email) || !is_string($senha)) {
-	Cadastro(400, false, 'Dados obrigatórios do cadastro não foram enviados.');
+	responderCadastro(400, false, 'Dados obrigatórios do cadastro não foram enviados.');
 }
 
 if (
 	($linkGithub !== null && !is_string($linkGithub)) ||
 	($linkLinkedin !== null && !is_string($linkLinkedin))
 ) {
-	Cadastro(400, false, 'Os links informados são inválidos.');
+	responderCadastro(400, false, 'Os links informados são inválidos.');
 }
 
 try {
@@ -44,12 +39,51 @@ try {
 	);
 
 	$usuarioService = new UsuarioService(new UsuarioDAO());
-	$usuarioService->add($usuario);
+	$usuarioService->adicionar($usuario);
+	registrarAtividade('usuario_cadastrado');
 
-	Cadastro(201, true, 'Cadastro realizado com sucesso.');
+	$token = null;
+	try {
+		require_once __DIR__ . '/../configuracao/ambiente.php';
+		carregarAmbiente();
+		$baseUrl = rtrim((string) getenv('DEVSHARE_BASE_URL'), '/');
+		$partesUrl = parse_url($baseUrl);
+		if (
+			!is_array($partesUrl) ||
+			!in_array($partesUrl['scheme'] ?? '', ['https', 'http'], true) ||
+			empty($partesUrl['host'])
+		) {
+			throw new RuntimeException('DEVSHARE_BASE_URL não está configurada corretamente.');
+		}
+
+		$token = $usuarioService->gerarTokenConfirmacaoEmail(trim($email));
+		if ($token === null) {
+			throw new RuntimeException('Não foi possível gerar o link de confirmação.');
+		}
+
+		require_once __DIR__ . '/../servicos/enviarEmail.php';
+		$link = $baseUrl . '/pages/entrada/confirmar_email.php?token=' . rawurlencode($token);
+		(new SendPulseEmailService())->enviarConfirmacaoEmail(trim($email), $link);
+	} catch (Throwable $erroEnvio) {
+		if (is_string($token)) {
+			try {
+				(new UsuarioDAO())->removerTokenConfirmacaoEmail(hash('sha256', $token));
+			} catch (Throwable $erroLimpeza) {
+				error_log($erroLimpeza->getMessage());
+			}
+		}
+		error_log($erroEnvio->getMessage());
+		responderCadastro(
+			201,
+			true,
+			'Conta criada, mas não foi possível enviar o e-mail. Acesse a tela de login para solicitar outro link de confirmação.'
+		);
+	}
+
+	responderCadastro(201, true, 'Cadastro realizado. Enviamos um link para confirmar seu e-mail antes do primeiro login.');
 } catch (InvalidArgumentException $erro) {
-	Cadastro(422, false, $erro->getMessage());
+	responderCadastro(422, false, $erro->getMessage());
 } catch (Throwable $erro) {
 	error_log($erro->getMessage());
-	Cadastro(500, false, 'Não foi possível concluir o cadastro. Tente novamente.');
+	responderCadastro(500, false, 'Não foi possível concluir o cadastro. Tente novamente.');
 }

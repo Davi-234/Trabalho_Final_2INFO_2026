@@ -14,7 +14,7 @@ Dessa forma, o projeto busca centralizar informações úteis em um único ambie
 
 - `assets/`: arquivos estáticos, separados em CSS, JavaScript e imagens.
 - `pages/`: telas da aplicação, organizadas por área: administração, entrada, páginas globais e usuário.
-- `backend/`: código PHP separado em `controladores/`, `servicos/`, `persistencia/`, `configuracao/`, `modelos/`, `seguranca/` e `utilidades/`.
+- `backend/`: código PHP separado por responsabilidade. Cada classe DAO fica em um arquivo próprio dentro de `dao/`, e cada serviço em um arquivo dentro de `servicos/`. Os arquivos `dao.php` e `service.php` carregam essas classes para manter os controladores atuais compatíveis. Também há pastas para `controladores/`, `configuracao/`, `modelos/`, `seguranca/` e `utilidades/`.
 - `documentacao/`: requisitos, casos de uso e arquivos do banco de dados.
 - `index.html` e `404.html`: páginas servidas a partir da raiz do projeto.
 
@@ -33,7 +33,10 @@ sudo docker compose up -d
 
 O contêiner mantém os dados em um volume Docker separado; não remova esse volume se quiser preservá-los.
 
-5. Importe `documentacao/BancoDeDados/scripts/criação_BancoDeDados_Mysql.sql` para o MySQL do contêiner. Você pode conectar pelo MySQL Workbench em `127.0.0.1`, porta `3307`, usando o usuário `root` e `MYSQL_ROOT_PASSWORD` do `.env`. O banco MySQL do contêiner começa vazio; isso não altera o conteúdo do MariaDB.
+5. Importe `documentacao/BancoDeDados/scripts/criação_BancoDeDados_Mysql.sql` para o MySQL do contêiner. Você pode conectar pelo MySQL Workbench em `127.0.0.1`, porta `3307`, usando o usuário `root` e `MYSQL_ROOT_PASSWORD` do `.env`. O banco MySQL do contêiner começa vazio; isso não altera o conteúdo do MariaDB. O script cria a restrição que impede nomes de projetos repetidos para o mesmo usuário e os campos de confirmação de e-mail.
+
+   Esse arquivo cria o esquema completo para um banco novo. Em um banco que já existe, `CREATE TABLE IF NOT EXISTS` não adiciona colunas às tabelas antigas; faça backup antes de qualquer alteração manual no esquema.
+
 6. Inicie a aplicação a partir da raiz:
 
 ```sh
@@ -50,6 +53,10 @@ UPDATE usuario SET tipo = 'adm' WHERE email = 'seu-email@exemplo.com';
 
 O painel permite filtrar denúncias por categoria, consultar detalhes, encerrar denúncias sem remover o conteúdo ou concordar com a denúncia e remover o conteúdo. Remover uma conta também remove seus projetos e comentários.
 
+## Confirmação de e-mail
+
+Novas contas precisam confirmar o endereço de e-mail antes do primeiro login. O envio usa as configurações SendPulse e `DEVSHARE_BASE_URL` descritas abaixo; o link expira em 24 horas. O hash e o prazo de expiração ficam na própria tabela de usuários, sem criar uma tabela só para confirmação. Se o e-mail não chegar, use “Não recebeu o link de confirmação?” na tela de login para solicitar outro.
+
 ## Recuperação de senha
 
 As configurações de e-mail ficam no arquivo `.env` na raiz do projeto. Configure `DEVSHARE_BASE_URL`, `DEVSHARE_MAIL_FROM`, `DEVSHARE_MAIL_FROM_NAME`, `SENDPULSE_CLIENT_ID` e `SENDPULSE_CLIENT_SECRET`. O arquivo `.env.example` mostra o formato; não coloque credenciais reais nele.
@@ -63,3 +70,7 @@ php -S localhost:8000 router.php
 ```
 
 Para testar, abra “Esqueceu a senha?” na tela de login e solicite a recuperação usando o e-mail de uma conta cadastrada. O usuário deve receber uma mensagem de sucesso; confira também a caixa de spam. Se houver erro, consulte o log do PHP e confirme as credenciais OAuth e o remetente autorizado no painel da SendPulse.
+
+## Registro de atividades
+
+Eventos importantes, como login, criação e edição de projetos, comentários, avaliações e denúncias, são registrados no log configurado pelo PHP. Os registros incluem horário, identificador do usuário quando disponível e, quando aplicável, o tipo e o identificador do conteúdo; não incluem senhas, tokens ou o texto de comentários.

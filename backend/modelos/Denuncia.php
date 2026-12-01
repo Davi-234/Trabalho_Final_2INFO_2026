@@ -34,82 +34,82 @@ class Denuncia
     
 
 
-    public function getId(): int
+    public function pegarId(): int
     {
         return $this->id;
     }
 
 
-    public function setMotivo(string $motivo): void
+    public function mudarMotivo(string $motivo): void
     {
         $this->motivo = $motivo;
     }
 
 
-    public function getMotivo(): string
+    public function pegarMotivo(): string
     {
         return $this->motivo;
     }
 
 
-    public function setData(DateTime $data): void
+    public function mudarData(DateTime $data): void
     {
         $this->data = $data;
     }
 
 
-    public function getData(): DateTime
+    public function pegarData(): DateTime
     {
         return $this->data;
     }
 
 
-    public function setStatus(StatusDenuncia $status): void
+    public function mudarStatus(StatusDenuncia $status): void
     {
         $this->status = $status;
     }
 
 
-    public function getStatus(): StatusDenuncia
+    public function pegarStatus(): StatusDenuncia
     {
         return $this->status;
     }
 
 
-    public function setDenunciante(?Usuario $denunciante): void
+    public function mudarDenunciante(?Usuario $denunciante): void
     {
         $this->denunciante = $denunciante;
     }
 
 
-    public function getDenunciante(): ?Usuario
+    public function pegarDenunciante(): ?Usuario
     {
         return $this->denunciante;
     }
 
 
-    public function setDenunciado(Denunciado $denunciado): void
+    public function mudarDenunciado(Denunciado $denunciado): void
     {
         $this->denunciado = $denunciado;
     }
 
 
-    public function getDenunciado(): Denunciado
+    public function pegarDenunciado(): Denunciado
     {
         return $this->denunciado;
     }
 
 
-    public function toString(): string
+    public function mostrarTexto(): string
     {
         $denunciante = $this->denunciante !== null
-            ? $this->denunciante->toString()
+            ? $this->denunciante->mostrarTexto()
             : "um usuário não identificado";
 
         return "A denúncia foi feita pelo " .
             $denunciante .
             ", direcionada ao " .
-            $this->denunciado->toString() .
+            $this->denunciado->mostrarTexto() .
             ", em " .
             $this->data->format("d/m/Y H:i:s") .
             "; em decorrência do motivo: " .

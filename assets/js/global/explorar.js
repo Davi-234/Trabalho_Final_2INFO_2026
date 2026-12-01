@@ -9,6 +9,7 @@ const campoBusca = document.getElementById('palavra-chave');
 const campoOrdenacao = document.getElementById('ordenar');
 const campoInverter = document.getElementById('inverter');
 const campoNivel = document.getElementById('nivel');
+const campoStatus = document.getElementById('status');
 const campoTecnologias = document.getElementById('tecnologias');
 
 async function carregarPagina(pagina = 1) {
@@ -19,6 +20,7 @@ async function carregarPagina(pagina = 1) {
     const parametros = new URLSearchParams({
         q: campoBusca.value.trim(),
         nivel: campoNivel.value,
+        status: campoStatus.value,
         tecnologias: campoTecnologias.value.trim(),
         pagina: String(paginaAtual),
         ordenar: campoOrdenacao.value,
@@ -65,7 +67,7 @@ function renderizarProjetos(projetos) {
         const titulo = document.createElement('h3');
         const link = document.createElement('a');
         link.className = 'titulo';
-        link.href = `projeto.html?id=${encodeURIComponent(projeto.id)}`;
+        link.href = `projeto.php?id=${encodeURIComponent(projeto.id)}`;
         link.textContent = projeto.nome;
         titulo.append(link);
         cabecalho.append(titulo);
