@@ -72,6 +72,10 @@ try {
           echo "<a href=\"perfil_usuario_visivel.php?id={$obj->getDono()->getId()}\" id=\"nome_dono_projeto\">" . $obj->getDono()->getNome() . "\n</a>";
           ?>
         </p>
+        <?php if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_id'] !== $obj->getDono()->getId()): ?>
+          <button type="button" data-denunciar data-tipo="usuario"
+            data-id="<?= (int) $obj->getDono()->getId() ?>">Denunciar usuário</button>
+        <?php endif; ?>
         <p><?php echo "Nível: " . $obj->getNivel()->value; ?></p>
       </header>
 
@@ -137,7 +141,8 @@ try {
         <div id="estatisticas-e-denunciar">
           <!-- Denunciar -->
           <div id="denunciar">
-            <button type="submit">Denunciar Projeto</button>
+            <button type="button" data-denunciar data-tipo="projeto"
+              data-id="<?= (int) $obj->getId() ?>">Denunciar Projeto</button>
           </div>
           <div id="estatisticas">
             <p>Visualizações: <?php echo $obj->getViews(); ?></p>
@@ -162,13 +167,41 @@ try {
       <section id="lista-comentarios">
         <?php
         $comentarios = (new ComentarioService(new ComentarioDAO()))->getTodosProjeto($obj);
-        if ($comentarios === null) echo "Ninguém comentou nada :(";
-        else foreach ($comentarios as $coment) {
-          echo "<article class=\"comentario\">" .
-            "<header><p><strong>{$coment->getDono()->getNome()}</strong></p><p>Publicado em: {$coment->getData()}</p></header>" .
-            "<section><p>{$coment->getConteudo()}</p></section>" .
-            "<footer><nav><ul><li><a href=" #">Denunciar</a></li><li><a href="#">Responder</a></li></ul></nav></footer></article>"
-          ;
+        if ($comentarios === null) {
+          echo "Ninguém comentou nada :(";
+        } else {
+          foreach ($comentarios as $coment) {
+            $idDonoComentario = $coment->getDono()->getId();
+            $nomeDonoComentario = htmlspecialchars($coment->getDono()->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $conteudoComentario = htmlspecialchars($coment->getConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $dataComentario = htmlspecialchars($coment->getDataPostagem()->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
+            echo '<article class="comentario">'
+              . '<header><p><strong>' . $nomeDonoComentario . '</strong></p><p>Publicado em: ' . $dataComentario . '</p></header>'
+              . '<section><p>' . nl2br($conteudoComentario) . '</p></section>'
+              . '<footer><nav><ul>';
+            if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_id'] !== $idDonoComentario) {
+              echo '<li><button type="button" data-denunciar data-tipo="comentario" data-id="'
+                . (int) $coment->getId() . '">Denunciar comentário</button></li>';
+            }
+            echo '<li><a href="#">Responder</a></li></ul></nav></footer>';
+
+            foreach ($coment->getFilhos() as $respostaComentario) {
+              $idDonoResposta = $respostaComentario->getDono()->getId();
+              $nomeDonoResposta = htmlspecialchars($respostaComentario->getDono()->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+              $conteudoResposta = htmlspecialchars($respostaComentario->getConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+              $dataResposta = htmlspecialchars($respostaComentario->getDataPostagem()->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
+              echo '<article class="comentario resposta-comentario">'
+                . '<header><p><strong>' . $nomeDonoResposta . '</strong></p><p>Publicado em: ' . $dataResposta . '</p></header>'
+                . '<section><p>' . nl2br($conteudoResposta) . '</p></section>';
+              if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_id'] !== $idDonoResposta) {
+                echo '<footer><button type="button" data-denunciar data-tipo="comentario" data-id="'
+                  . (int) $respostaComentario->getId() . '">Denunciar comentário</button></footer>';
+              }
+              echo '</article>';
+            }
+
+            echo '</article>';
+          }
         }
         ?>
       </section>
@@ -179,6 +212,23 @@ try {
   <footer id="footer">
     DevShare - Sempre abertos à comunidade
   </footer>
+
+  <p id="mensagem-denuncia" role="status" aria-live="polite"></p>
+  <dialog id="dialogo-denuncia" aria-labelledby="titulo-dialogo-denuncia">
+    <form id="formulario-denuncia">
+      <h2 id="titulo-dialogo-denuncia">Denunciar conteúdo</h2>
+      <p id="mensagem-envio-denuncia" role="status" aria-live="polite"></p>
+      <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+      <input type="hidden" name="tipo">
+      <input type="hidden" name="id">
+      <label for="motivo-denuncia">Explique o motivo (até 100 caracteres)</label>
+      <textarea id="motivo-denuncia" name="motivo" maxlength="100" required></textarea>
+      <div>
+        <button type="submit">Enviar denúncia</button>
+        <button type="button" data-fechar-denuncia>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 <script src="../../assets/js/jquery.js"></script>
 <script>
@@ -186,29 +236,7 @@ try {
     $(this).toggleClass("coracao")
   });
 </script>
-<script>
-  $("#denunciar button, #denuncia_btn").on("click", aparecer_tela_denuncia);
-
-  function aparecer_tela_denuncia() {
-    const modal_window = $(`
-            <div id="tela_modal">
-                <h2>Denunciar Projeto</h2>
-                <fieldset>
-                    <form id="form_uptade" name="form_uptade" action="#" method="get">
-                      <legend>Motivo da denúncia:</legend>
-                      <textarea></textarea>
-                    </form>
-                </fieldset>
-                <div>
-                    <button type="submit" id="confirmar_alteracoes" class="btn">Confirmar Alterações</button>
-                    <button type="" id="sair_edicao_dados" class="btn" onclick="$('#tela_modal').remove(); $('body').removeClass('esconder')">Sair da edição</button>
-                </div>
-            </div>
-            `);
-    $("body").append(modal_window);
-    $("body").addClass("esconder");
-  }
-</script>
+<script src="../../assets/js/global/denuncias.js"></script>
 <script>
   $("#publicarComentario").on("click", async function() {
     const texto = $("#comentario").val().trim();
