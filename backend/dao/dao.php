@@ -1073,7 +1073,7 @@ class ProjetoDAO
 class ComentarioDAO
 {
 
-    public function add(?Comentario $comentario, string $conteudo = null, DateTime $data = null, int $usuario_id = null, int $projeto_id = null, int $comentario_pai_id = null): bool
+    public function add(Comentario $comentario): bool
     {
         global $conn;
 
@@ -1085,22 +1085,20 @@ class ComentarioDAO
 
         if (!$stmt) return false;
 
-        if ($comentario !== null) {
-            $conteudo = $comentario->getConteudo();
-            $data = $comentario->getDataPostagem()->format('Y-m-d H:i:s');
-            $usuario_id = $comentario->getDono()->getId();
-            $projeto_id = $comentario->getProjeto()->getId();
-            $pai = $comentario->getPai();
-            $comentario_pai_id = $pai ? $pai->getId() : null;
-        }
+        $conteudo = $comentario->getConteudo();
+        $data = $comentario->getDataPostagem()->format('Y-m-d H:i:s');
+        $usuarioId = $comentario->getDono()->getId();
+        $projetoId = $comentario->getProjeto()->getId();
+        $pai = $comentario->getPai();
+        $comentarioPaiId = $pai?->getId();
 
         $stmt->bind_param(
             'ssiii',
             $conteudo,
             $data,
-            $usuario_id,
-            $projeto_id,
-            $comentario_pai_id
+            $usuarioId,
+            $projetoId,
+            $comentarioPaiId
         );
 
         $ok = $stmt->execute();
