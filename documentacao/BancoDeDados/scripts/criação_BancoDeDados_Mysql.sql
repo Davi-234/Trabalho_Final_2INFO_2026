@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS `dev_share`.`avaliacao` (
   `id` INT NOT NULL AUTO_INCREMENT,
   'nota' INT UNSIGNED NOT NULL CHECK (nota <= 10),
   `data_criacao` TIMESTAMP NOT NULL DEFAULT  CURRENT_TIMESTAMP,
+  `curtiu` INT NULL,
   `projeto_id` INT NOT NULL,
   `usuario_id` INT NOT NULL,
   PRIMARY KEY (`id`),
