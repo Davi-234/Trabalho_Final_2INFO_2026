@@ -365,7 +365,7 @@ class ProjetoDAO
      */
     public function atualizarDoUsuario(int $projetoId, int $usuarioId, array $valores): bool
     {
-        return $this->atualizar($projetoId, $valores, $usuarioId);
+        return $this->executarAtualizacao($projetoId, $valores, $usuarioId);
     }
 
     /**
@@ -670,7 +670,7 @@ class ProjetoDAO
      */
     public function atualizar(string|int $identificador, array $valores): bool
     {
-        return $this->atualizar($identificador, $valores, null);
+        return $this->executarAtualizacao($identificador, $valores, null);
     }
 
     /**
@@ -732,7 +732,7 @@ class ProjetoDAO
      * Executa a atualização comum; quando recebe usuário, restringe a operação ao dono.
      * Campos e relações são gravados dentro da mesma transação.
      */
-    private function atualizar(string|int $identificador, array $valores, ?int $usuarioId): bool
+    private function executarAtualizacao(string|int $identificador, array $valores, ?int $usuarioId): bool
     {
         global $conn;
 

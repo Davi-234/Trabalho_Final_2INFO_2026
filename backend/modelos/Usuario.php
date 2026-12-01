@@ -14,8 +14,6 @@ class Usuario extends Denunciado
     private ?string $perfilLattes;
     private ?string $fotoPerfil;
     private NivelUsuario $tipo;
-    private bool $emailConfirmado;
-
     public function __construct(
         string $nome,
         string $email,
@@ -24,8 +22,7 @@ class Usuario extends Denunciado
         ?string $perfil_linkedin = null,
         ?string $perfil_lattes = null,
         ?int $id = null,
-        ?string $foto_perfil = null,
-        bool $email_confirmado = true
+        ?string $foto_perfil = null
     ) {
         $this->id = $id;
         $this->nome = $nome;
@@ -36,7 +33,6 @@ class Usuario extends Denunciado
         $this->perfilLattes = $perfil_lattes;
         $this->fotoPerfil = $foto_perfil;
         $this->tipo = NivelUsuario::COMUM;
-        $this->emailConfirmado = $email_confirmado;
     }
 
     public function pegarId(): int
@@ -122,16 +118,6 @@ class Usuario extends Denunciado
     public function pegarTipo(): NivelUsuario
     {
         return $this->tipo;
-    }
-
-    public function emailConfirmado(): bool
-    {
-        return $this->emailConfirmado;
-    }
-
-    public function mudarEmailConfirmado(bool $emailConfirmado): void
-    {
-        $this->emailConfirmado = $emailConfirmado;
     }
 
     public function mostrarTexto(): string

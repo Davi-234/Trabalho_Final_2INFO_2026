@@ -67,43 +67,7 @@ class UsuarioService
             $usuario->mudarSenha($novoHash);
         }
 
-        if (!$usuario->emailConfirmado()) {
-            throw new DomainException('Confirme seu e-mail antes de entrar. Confira sua caixa de entrada ou solicite um novo link.');
-        }
-
         return $usuario;
-    }
-
-    public function gerarTokenConfirmacaoEmail(string $email): ?string
-    {
-        $email = trim($email);
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return null;
-        }
-
-        $usuario = $this->usuarioDAO->buscar($email);
-        if ($usuario === null || $usuario->emailConfirmado()) {
-            return null;
-        }
-
-        $token = bin2hex(random_bytes(32));
-        $tokenHash = hash('sha256', $token);
-        $expiraEm = new DateTimeImmutable('+24 hours');
-        if (!$this->usuarioDAO->criarTokenConfirmacaoEmail($usuario->pegarId(), $tokenHash, $expiraEm)) {
-            throw new RuntimeException('Não foi possível gerar o link de confirmação.');
-        }
-
-        return $token;
-    }
-
-    public function confirmarEmail(string $token): void
-    {
-        if (
-            !preg_match('/\A[a-f0-9]{64}\z/', $token) ||
-            !$this->usuarioDAO->confirmarEmail(hash('sha256', $token))
-        ) {
-            throw new InvalidArgumentException('O link de confirmação é inválido ou expirou.');
-        }
     }
 
     /**

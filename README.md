@@ -33,7 +33,7 @@ sudo docker compose up -d
 
 O contêiner mantém os dados em um volume Docker separado; não remova esse volume se quiser preservá-los.
 
-5. Importe `documentacao/BancoDeDados/scripts/criação_BancoDeDados_Mysql.sql` para o MySQL do contêiner. Você pode conectar pelo MySQL Workbench em `127.0.0.1`, porta `3307`, usando o usuário `root` e `MYSQL_ROOT_PASSWORD` do `.env`. O banco MySQL do contêiner começa vazio; isso não altera o conteúdo do MariaDB. O script cria a restrição que impede nomes de projetos repetidos para o mesmo usuário e os campos de confirmação de e-mail.
+5. Importe `documentacao/BancoDeDados/scripts/criação_BancoDeDados_Mysql.sql` para o MySQL do contêiner. Você pode conectar pelo MySQL Workbench em `127.0.0.1`, porta `3307`, usando o usuário `root` e `MYSQL_ROOT_PASSWORD` do `.env`. O banco MySQL do contêiner começa vazio; isso não altera o conteúdo do MariaDB. O script cria a restrição que impede nomes de projetos repetidos para o mesmo usuário.
 
    Esse arquivo cria o esquema completo para um banco novo. Em um banco que já existe, `CREATE TABLE IF NOT EXISTS` não adiciona colunas às tabelas antigas; faça backup antes de qualquer alteração manual no esquema.
 
@@ -52,10 +52,6 @@ UPDATE usuario SET tipo = 'adm' WHERE email = 'seu-email@exemplo.com';
 ```
 
 O painel permite filtrar denúncias por categoria, consultar detalhes, encerrar denúncias sem remover o conteúdo ou concordar com a denúncia e remover o conteúdo. Remover uma conta também remove seus projetos e comentários.
-
-## Confirmação de e-mail
-
-Novas contas precisam confirmar o endereço de e-mail antes do primeiro login. O envio usa as configurações SendPulse e `DEVSHARE_BASE_URL` descritas abaixo; o link expira em 24 horas. O hash e o prazo de expiração ficam na própria tabela de usuários, sem criar uma tabela só para confirmação. Se o e-mail não chegar, use “Não recebeu o link de confirmação?” na tela de login para solicitar outro.
 
 ## Recuperação de senha
 

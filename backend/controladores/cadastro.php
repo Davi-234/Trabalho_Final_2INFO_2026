@@ -41,46 +41,7 @@ try {
 	$usuarioService = new UsuarioService(new UsuarioDAO());
 	$usuarioService->adicionar($usuario);
 	registrarAtividade('usuario_cadastrado');
-
-	$token = null;
-	try {
-		require_once __DIR__ . '/../configuracao/ambiente.php';
-		carregarAmbiente();
-		$baseUrl = rtrim((string) getenv('DEVSHARE_BASE_URL'), '/');
-		$partesUrl = parse_url($baseUrl);
-		if (
-			!is_array($partesUrl) ||
-			!in_array($partesUrl['scheme'] ?? '', ['https', 'http'], true) ||
-			empty($partesUrl['host'])
-		) {
-			throw new RuntimeException('DEVSHARE_BASE_URL não está configurada corretamente.');
-		}
-
-		$token = $usuarioService->gerarTokenConfirmacaoEmail(trim($email));
-		if ($token === null) {
-			throw new RuntimeException('Não foi possível gerar o link de confirmação.');
-		}
-
-		require_once __DIR__ . '/../servicos/enviarEmail.php';
-		$link = $baseUrl . '/pages/entrada/confirmar_email.php?token=' . rawurlencode($token);
-		(new SendPulseEmailService())->enviarConfirmacaoEmail(trim($email), $link);
-	} catch (Throwable $erroEnvio) {
-		if (is_string($token)) {
-			try {
-				(new UsuarioDAO())->removerTokenConfirmacaoEmail(hash('sha256', $token));
-			} catch (Throwable $erroLimpeza) {
-				error_log($erroLimpeza->getMessage());
-			}
-		}
-		error_log($erroEnvio->getMessage());
-		responderCadastro(
-			201,
-			true,
-			'Conta criada, mas não foi possível enviar o e-mail. Acesse a tela de login para solicitar outro link de confirmação.'
-		);
-	}
-
-	responderCadastro(201, true, 'Cadastro realizado. Enviamos um link para confirmar seu e-mail antes do primeiro login.');
+	responderCadastro(201, true, 'Cadastro realizado com sucesso.');
 } catch (InvalidArgumentException $erro) {
 	responderCadastro(422, false, $erro->getMessage());
 } catch (Throwable $erro) {

@@ -15,8 +15,8 @@ class UsuarioDAO
 
         $stmt = $conn->prepare(
             'INSERT INTO usuario
-            (nome, email, senha_hash, link_github, link_linkedin, perfil_lattes, tipo, email_confirmado)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 0)'
+            (nome, email, senha_hash, link_github, link_linkedin, perfil_lattes, tipo)
+            VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
 
         if (!$stmt) {
@@ -87,8 +87,7 @@ class UsuarioDAO
             $dados['link_linkedin'],
             $dados['perfil_lattes'],
             (int) $dados['id'],
-            $dados['foto_perfil'] ?? null,
-            (bool) ($dados['email_confirmado'] ?? true)
+            $dados['foto_perfil'] ?? null
         );
 
         $usuario->mudarTipo(NivelUsuario::from($dados['tipo']));
@@ -193,76 +192,6 @@ class UsuarioDAO
         $stmt->close();
     }
 
-    public function criarTokenConfirmacaoEmail(int $usuarioId, string $tokenHash, DateTimeImmutable $expiraEm): bool
-    {
-        global $conn;
-
-        $expiracao = $expiraEm->format('Y-m-d H:i:s');
-        $stmt = $conn->prepare(
-            'UPDATE usuario
-             SET token_confirmacao_hash = ?, token_confirmacao_expira_em = ?
-             WHERE id = ? AND email_confirmado = 0'
-        );
-        if ($stmt === false) {
-            throw new RuntimeException('Não foi possível preparar o token de confirmação.');
-        }
-        $stmt->bind_param('ssi', $tokenHash, $expiracao, $usuarioId);
-        $executado = $stmt->execute();
-        $atualizouConta = $stmt->affected_rows === 1;
-        $stmt->close();
-        if (!$executado) {
-            throw new RuntimeException('Não foi possível salvar o token de confirmação.');
-        }
-
-        return $atualizouConta;
-    }
-
-    public function removerTokenConfirmacaoEmail(string $tokenHash): void
-    {
-        global $conn;
-
-        $stmt = $conn->prepare(
-            'UPDATE usuario
-             SET token_confirmacao_hash = NULL, token_confirmacao_expira_em = NULL
-             WHERE token_confirmacao_hash = ?'
-        );
-        if ($stmt === false) {
-            throw new RuntimeException('Não foi possível preparar a remoção do token de confirmação.');
-        }
-        $stmt->bind_param('s', $tokenHash);
-        $executado = $stmt->execute();
-        $stmt->close();
-        if (!$executado) {
-            throw new RuntimeException('Não foi possível remover o token de confirmação.');
-        }
-    }
-
-    public function confirmarEmail(string $tokenHash): bool
-    {
-        global $conn;
-
-        $stmt = $conn->prepare(
-            'UPDATE usuario
-             SET email_confirmado = 1,
-                 token_confirmacao_hash = NULL,
-                 token_confirmacao_expira_em = NULL
-             WHERE token_confirmacao_hash = ?
-               AND token_confirmacao_expira_em > CURRENT_TIMESTAMP
-               AND email_confirmado = 0'
-        );
-        if ($stmt === false) {
-            throw new RuntimeException('Não foi possível preparar a validação do token.');
-        }
-        $stmt->bind_param('s', $tokenHash);
-        $executado = $stmt->execute();
-        $confirmouConta = $stmt->affected_rows === 1;
-        $stmt->close();
-        if (!$executado) {
-            throw new RuntimeException('Não foi possível confirmar o endereço de e-mail.');
-        }
-
-        return $confirmouConta;
-    }
 
     /**
      * Valida e consome um token, atualiza a senha e remove tokens da conta.
