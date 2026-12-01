@@ -1727,8 +1727,8 @@ class AvaliacaoDAO
 
         $stmt = $conn->prepare(
             'INSERT INTO avaliacao
-             (nota, data_criacao, projeto_id, usuario_id, curtiu)
-             VALUES (?, ?, ?, ?, ?, ?)'
+             (nota, data_criacao, projeto_id, usuario_id)
+             VALUES (?, ?, ?, ?)'
         );
 
         if (!$stmt) return false;
@@ -1737,15 +1737,13 @@ class AvaliacaoDAO
         $data = $avaliacao->getDataCriacao()->format('Y-m-d H:i:s');
         $projetoId = $avaliacao->getProjeto()->getId();
         $usuarioId = $avaliacao->getUsuario()->getId();
-        $curtiu = $avaliacao->getCurtida();
 
         $stmt->bind_param(
-            'isiiii',
+            'isii',
             $nota,
             $data,
             $projetoId,
-            $usuarioId,
-            $curtiu
+            $usuarioId
         );
 
         $ok = $stmt->execute();
@@ -1787,8 +1785,7 @@ class AvaliacaoDAO
             $projeto,
             $usuario,
             new DateTime($dados['data_criacao']),
-            (int) $dados['id'],
-            (bool) $dados['curtiu']
+            (int) $dados['id']
         );
     }
 
@@ -1801,21 +1798,15 @@ class AvaliacaoDAO
 
         $stmt = $conn->prepare(
             'UPDATE avaliacao
-             SET nota = ?,  = ?, curtiu = ?
+             SET nota = ?
              WHERE id = ?'
         );
 
         if (!$stmt) return false;
 
         $nota = $avaliacao->getNota();
-        $curtiu = $avaliacao->getCurtida();
 
-        $stmt->bind_param(
-            'iiii',
-            $nota,
-            $curtiu,
-            $id
-        );
+        $stmt->bind_param('ii', $nota, $id);
 
         $ok = $stmt->execute();
         $stmt->close();
