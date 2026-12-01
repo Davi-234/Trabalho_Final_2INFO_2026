@@ -26,6 +26,7 @@ USE `dev_share`;
 -- TABELA: USUARIO
 -- =====================================================
 
+<<<<<<< HEAD
 CREATE TABLE IF NOT EXISTS `usuario` (
     `id` INT NOT NULL AUTO_INCREMENT,
     `nome` VARCHAR(100) NOT NULL,
@@ -36,6 +37,33 @@ CREATE TABLE IF NOT EXISTS `usuario` (
     `perfil_lattes` VARCHAR(300) NULL,
     `tipo` ENUM('adm', 'comum') NOT NULL,
     `foto_perfil` VARCHAR(300) NULL DEFAULT NULL,
+=======
+-- -----------------------------------------------------
+-- Table `dev_share`.`avaliacao`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `dev_share`.`avaliacao` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `nota` INT UNSIGNED NOT NULL CHECK (`nota` <= 10),
+  `data_criacao` TIMESTAMP NOT NULL DEFAULT  CURRENT_TIMESTAMP,
+  `projeto_id` INT NOT NULL,
+  `usuario_id` INT NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE INDEX `uk_avaliacao_usuario_projeto` (`usuario_id` ASC, `projeto_id` ASC) VISIBLE,
+  INDEX `fk_avaliacao_projeto1_idx` (`projeto_id` ASC) VISIBLE,
+  INDEX `fk_avaliacao_usuario_idx` (`usuario_id` ASC) VISIBLE,
+  CONSTRAINT `fk_avaliacao_projeto`
+    FOREIGN KEY (`projeto_id`)
+    REFERENCES `dev_share`.`projeto` (`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_avaliacao_usuario`
+    FOREIGN KEY (`usuario_id`)
+    REFERENCES `dev_share`.`usuario` (`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE)
+ENGINE = InnoDB
+DEFAULT CHARACTER SET = utf8mb3;
+>>>>>>> origin/joao-feature
 
     PRIMARY KEY (`id`),
     UNIQUE KEY `email_unique` (`email`),
