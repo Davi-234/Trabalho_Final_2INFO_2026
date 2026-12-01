@@ -1427,42 +1427,36 @@ class DenunciaDAO
         global $conn;
 
         $sql = <<<'SQL'
-                SELECT
-                    d.id,
-                    d.motivo,
-                    d.data,
-                    d.status,
-                    d.tipo,
-                    COALESCE(denunciante.nome, 'Usuário removido') AS denunciante,
-                    CASE d.tipo
-                        WHEN 'projeto' THEN COALESCE(projeto.nome, 'Projeto removido')
-                        WHEN 'comentario' THEN COALESCE(comentario_projeto.nome, 'Projeto removido')
-                        WHEN 'usuario' THEN COALESCE(usuario_denunciado.nome, 'Usuário removido')
-                    END AS alvo,
-                    CASE d.tipo
-                        WHEN 'projeto' THEN COALESCE(dono_projeto.nome, 'Usuário removido')
-                        WHEN 'comentario' THEN COALESCE(dono_comentario.nome, 'Usuário removido')
-                        WHEN 'usuario' THEN COALESCE(usuario_denunciado.nome, 'Usuário removido')
-                    END AS autor_alvo,
-                    CASE d.tipo
-                        WHEN 'projeto' THEN projeto.descricao
-                        WHEN 'comentario' THEN comentario.descricao
-                        WHEN 'usuario' THEN usuario_denunciado.email
-                    END AS detalhes_alvo
-                FROM denuncia d
-                LEFT JOIN usuario denunciante ON denunciante.id = d.denunciante_id
-                LEFT JOIN projeto ON projeto.id = d.projeto_denunciado_id
-                LEFT JOIN usuario dono_projeto ON dono_projeto.id = projeto.usuario_id
-                LEFT JOIN comentario ON comentario.id = d.comentario_denunciado_id
-                LEFT JOIN projeto comentario_projeto ON comentario_projeto.id = comentario.projeto_id
-                LEFT JOIN usuario dono_comentario ON dono_comentario.id = comentario.usuario_id
-                LEFT JOIN usuario usuario_denunciado ON usuario_denunciado.id = d.usuario_denunciado_id
-                WHERE 1 = 1
-                SQL;
+            SELECT
+                d.id,
+                d.motivo,
+                d.data,
+                d.status,
+                d.tipo,
+                denunciante.nome AS nome_denunciante,
+                projeto.nome AS nome_projeto,
+                dono_projeto.nome AS autor_projeto,
+                projeto.descricao AS descricao_projeto,
+                comentario_projeto.nome AS nome_projeto_comentario,
+                dono_comentario.nome AS autor_comentario,
+                comentario.descricao AS descricao_comentario,
+                usuario_denunciado.nome AS nome_usuario_denunciado,
+                usuario_denunciado.email AS email_usuario_denunciado
+            FROM denuncia d
+            LEFT JOIN usuario denunciante ON denunciante.id = d.denunciante_id
+            LEFT JOIN projeto ON projeto.id = d.projeto_denunciado_id
+            LEFT JOIN usuario dono_projeto ON dono_projeto.id = projeto.usuario_id
+            LEFT JOIN comentario ON comentario.id = d.comentario_denunciado_id
+            LEFT JOIN projeto comentario_projeto ON comentario_projeto.id = comentario.projeto_id
+            LEFT JOIN usuario dono_comentario ON dono_comentario.id = comentario.usuario_id
+            LEFT JOIN usuario usuario_denunciado ON usuario_denunciado.id = d.usuario_denunciado_id
+            WHERE
+            SQL;
+
         if ($id !== null) {
-            $sql .= ' AND d.id = ?';
+            $sql .= ' d.id = ?';
         } else {
-            $sql .= " AND d.status <> 'removida'";
+            $sql .= " d.status <> 'removida'";
             if ($tipo !== null) {
                 $sql .= ' AND d.tipo = ?';
             }
@@ -1486,7 +1480,41 @@ class DenunciaDAO
 
         $linhas = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
-        return $linhas;
+
+        $denuncias = [];
+        foreach ($linhas as $linha) {
+            $alvo = null;
+            $autorAlvo = null;
+            $detalhesAlvo = null;
+
+            if ($linha['tipo'] === 'projeto') {
+                $alvo = $linha['nome_projeto'] ?? 'Projeto removido';
+                $autorAlvo = $linha['autor_projeto'] ?? 'Usuário removido';
+                $detalhesAlvo = $linha['descricao_projeto'];
+            } elseif ($linha['tipo'] === 'comentario') {
+                $alvo = $linha['nome_projeto_comentario'] ?? 'Projeto removido';
+                $autorAlvo = $linha['autor_comentario'] ?? 'Usuário removido';
+                $detalhesAlvo = $linha['descricao_comentario'];
+            } elseif ($linha['tipo'] === 'usuario') {
+                $alvo = $linha['nome_usuario_denunciado'] ?? 'Usuário removido';
+                $autorAlvo = $linha['nome_usuario_denunciado'] ?? 'Usuário removido';
+                $detalhesAlvo = $linha['email_usuario_denunciado'];
+            }
+
+            $denuncias[] = [
+                'id' => $linha['id'],
+                'motivo' => $linha['motivo'],
+                'data' => $linha['data'],
+                'status' => $linha['status'],
+                'tipo' => $linha['tipo'],
+                'denunciante' => $linha['nome_denunciante'] ?? 'Usuário removido',
+                'alvo' => $alvo,
+                'autor_alvo' => $autorAlvo,
+                'detalhes_alvo' => $detalhesAlvo,
+            ];
+        }
+
+        return $denuncias;
     }
 
     public function listarParaAdmin(?string $tipo = null): array
