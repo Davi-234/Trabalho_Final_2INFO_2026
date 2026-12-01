@@ -11,55 +11,55 @@ class AvaliacaoService {
         $this->avaliacaoDAO = $avaliacaoDAO;
     }
 
-    public function add(Avaliacao $avaliacao): void
+    public function adicionar(Avaliacao $avaliacao): void
     {
-        $this->validarNota($avaliacao);
-        if (!($this->avaliacaoDAO->add($avaliacao))) {
+        $this->conferirNota($avaliacao);
+        if (!($this->avaliacaoDAO->adicionar($avaliacao))) {
             throw new RuntimeException('Não foi possível avaliar esse projeto.');
         }
     }
 
     public function salvar(Avaliacao $avaliacao): void
     {
-        $this->validarNota($avaliacao);
+        $this->conferirNota($avaliacao);
         if (!$this->avaliacaoDAO->salvar($avaliacao)) {
             throw new RuntimeException('Não foi possível salvar a avaliação.');
         }
     }
 
-    public function get(int $id): ?Avaliacao
+    public function buscar(int $id): ?Avaliacao
     {
         if ($id <= 0) return null;
-        $saida = $this->avaliacaoDAO->get($id);
+        $saida = $this->avaliacaoDAO->buscar($id);
         return $saida;
     }
 
-    public function update(
+    public function atualizar(
         int $id,
         Avaliacao $avaliacao
     ): void {
-        $this->validarNota($avaliacao);
-        if (!($this->avaliacaoDAO->update($id, $avaliacao))) {
+        $this->conferirNota($avaliacao);
+        if (!($this->avaliacaoDAO->atualizar($id, $avaliacao))) {
             throw new RuntimeException('Não foi possível atualizar essa avaliação.');
         }
     }
 
-    public function remove(Avaliacao $avaliacao): void
+    public function apagar(Avaliacao $avaliacao): void
     {
-        $this->avaliacaoDAO->remove($avaliacao->getId());
+        $this->avaliacaoDAO->apagar($avaliacao->pegarId());
     }
 
-    public function getTodasProjeto(int $identificador_proj): ?array
+    public function listarAvaliacoesDoProjeto(int $identificador_proj): ?array
     {
         if ($identificador_proj <= 0) {
             throw new InvalidArgumentException('ID de projeto inválido.');
         }
-        return $this->avaliacaoDAO->getTodasProjeto($identificador_proj) ?? [];
+        return $this->avaliacaoDAO->listarAvaliacoesDoProjeto($identificador_proj) ?? [];
     }
 
-    private function validarNota(Avaliacao $avaliacao): void
+    private function conferirNota(Avaliacao $avaliacao): void
     {
-        if ($avaliacao->getNota() < 1 || $avaliacao->getNota() > 5) {
+        if ($avaliacao->pegarNota() < 1 || $avaliacao->pegarNota() > 5) {
             throw new InvalidArgumentException('A nota deve estar entre 1 e 5.');
         }
     }

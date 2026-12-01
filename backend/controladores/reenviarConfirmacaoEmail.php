@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../utilidades/util.php';
 require_once __DIR__ . '/../seguranca/sessao.php';
-iniciarSessaoSegura();
+iniciarSessaoProtegida();
 
 function responderReenvioConfirmacao(int $status, string $mensagem): void
 {
@@ -14,7 +14,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 $email = $_POST['email'] ?? null;
-if (!tokenCsrfValido($_POST['csrf_token'] ?? null)) {
+if (!tokenDeSegurancaValido($_POST['csrf_token'] ?? null)) {
     responderReenvioConfirmacao(403, 'Atualize a página e tente novamente.');
 }
 if (!is_string($email) || !filter_var(trim($email), FILTER_VALIDATE_EMAIL)) {

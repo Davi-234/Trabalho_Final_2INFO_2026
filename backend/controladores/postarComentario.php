@@ -4,10 +4,10 @@ require_once __DIR__ . '/../utilidades/util.php';
 
 function responderComentario(int $status, array $dados): never
 {
-    responderJson($status, $dados);
+    responderDados($status, $dados);
 }
 
-iniciarSessaoSegura();
+iniciarSessaoProtegida();
 if (!isset($_SESSION['usuario_id']) || !is_int($_SESSION['usuario_id'])) {
     responderComentario(401, ['sucesso' => false, 'mensagem' => 'Entre na sua conta para comentar.']);
 }
@@ -23,7 +23,7 @@ try {
     responderComentario(400, ['sucesso' => false, 'mensagem' => 'Os dados enviados são inválidos.']);
 }
 
-if (!is_array($dados) || !tokenCsrfValido($dados['csrf_token'] ?? null)) {
+if (!is_array($dados) || !tokenDeSegurancaValido($dados['csrf_token'] ?? null)) {
     responderComentario(403, ['sucesso' => false, 'mensagem' => 'Token de segurança inválido. Atualize a página e tente novamente.']);
 }
 
@@ -53,18 +53,18 @@ try {
     require_once __DIR__ . '/../dao/dao.php';
     require_once __DIR__ . '/../servicos/service.php';
 
-    $usuario = (new UsuarioDAO())->get($_SESSION['usuario_id']);
+    $usuario = (new UsuarioDAO())->buscar($_SESSION['usuario_id']);
     if ($usuario === null) {
         responderComentario(401, ['sucesso' => false, 'mensagem' => 'Sua conta não foi encontrada. Entre novamente.']);
     }
 
-    $projeto = (new ProjetoDAO())->getPublico($idProjeto);
+    $projeto = (new ProjetoDAO())->buscarProjetoPublico($idProjeto);
     if ($projeto === null) {
         responderComentario(404, ['sucesso' => false, 'mensagem' => 'Projeto não encontrado ou não está público.']);
     }
 
     $comentario = new Comentario($usuario, $conteudo, $projeto);
-    (new ComentarioService(new ComentarioDAO()))->add($comentario);
+    (new ComentarioService(new ComentarioDAO()))->adicionar($comentario);
 
     registrarAtividade('comentario_publicado', $_SESSION['usuario_id'], 'projeto', $idProjeto);
     responderComentario(201, ['sucesso' => true, 'mensagem' => 'Comentário publicado.']);

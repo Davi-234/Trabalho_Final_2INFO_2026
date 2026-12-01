@@ -9,7 +9,7 @@ require_once __DIR__ . '/../configuracao/conexao.php';
  */
 class DenunciaDAO
 {
-    private function consultarPainelAdmin(?int $id, ?string $tipo): array
+    private function buscarDenunciasDoPainel(?int $id, ?string $tipo): array
     {
         global $conn;
 
@@ -104,17 +104,17 @@ class DenunciaDAO
         return $denuncias;
     }
 
-    public function listarParaAdmin(?string $tipo = null): array
+    public function listarDenunciasParaAdmin(?string $tipo = null): array
     {
-        return $this->consultarPainelAdmin(null, $tipo);
+        return $this->buscarDenunciasDoPainel(null, $tipo);
     }
 
-    public function buscarParaAdmin(int $id): ?array
+    public function buscarDenunciaParaAdmin(int $id): ?array
     {
-        return $this->consultarPainelAdmin($id, null)[0] ?? null;
+        return $this->buscarDenunciasDoPainel($id, null)[0] ?? null;
     }
 
-    private function executarAdmin(string $sql, string $tipos, mixed ...$valores): void
+    private function fazerAcaoAdmin(string $sql, string $tipos, mixed ...$valores): void
     {
         global $conn;
 
@@ -138,7 +138,7 @@ class DenunciaDAO
         $stmt->close();
     }
 
-    public function decidirComoAdmin(int $id, bool $removerAlvo): bool
+    public function resolverDenunciaComoAdmin(int $id, bool $removerAlvo): bool
     {
         global $conn;
 
@@ -165,7 +165,7 @@ class DenunciaDAO
             }
 
             if (!$removerAlvo) {
-                $this->executarAdmin(
+                $this->fazerAcaoAdmin(
                     "UPDATE denuncia SET status = 'removida' WHERE id = ?",
                     'i',
                     $id
@@ -185,13 +185,13 @@ class DenunciaDAO
                 switch ($denuncia['tipo']) {
                     case 'projeto':
                         $projetoId = (int) $denuncia['projeto_denunciado_id'];
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             "UPDATE denuncia SET status = 'removida', projeto_denunciado_id = NULL
                              WHERE projeto_denunciado_id = ?",
                             'i',
                             $projetoId
                         );
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             "UPDATE denuncia d
                              JOIN comentario c ON c.id = d.comentario_denunciado_id
                              SET d.status = 'removida', d.comentario_denunciado_id = NULL
@@ -199,7 +199,7 @@ class DenunciaDAO
                             'i',
                             $projetoId
                         );
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             'UPDATE comentario resposta
                              JOIN comentario alvo ON alvo.id = resposta.comentario_pai_id
                              SET resposta.comentario_pai_id = NULL
@@ -207,28 +207,28 @@ class DenunciaDAO
                             'i',
                             $projetoId
                         );
-                        $this->executarAdmin('DELETE FROM projeto WHERE id = ?', 'i', $projetoId);
+                        $this->fazerAcaoAdmin('DELETE FROM projeto WHERE id = ?', 'i', $projetoId);
                         break;
 
                     case 'comentario':
                         $comentarioId = (int) $denuncia['comentario_denunciado_id'];
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             "UPDATE denuncia SET status = 'removida', comentario_denunciado_id = NULL
                              WHERE comentario_denunciado_id = ?",
                             'i',
                             $comentarioId
                         );
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             'UPDATE comentario SET comentario_pai_id = NULL WHERE comentario_pai_id = ?',
                             'i',
                             $comentarioId
                         );
-                        $this->executarAdmin('DELETE FROM comentario WHERE id = ?', 'i', $comentarioId);
+                        $this->fazerAcaoAdmin('DELETE FROM comentario WHERE id = ?', 'i', $comentarioId);
                         break;
 
                     case 'usuario':
                         $usuarioId = (int) $denuncia['usuario_denunciado_id'];
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             "UPDATE denuncia d
                              JOIN projeto p ON p.id = d.projeto_denunciado_id
                              SET d.status = 'removida', d.projeto_denunciado_id = NULL
@@ -236,7 +236,7 @@ class DenunciaDAO
                             'i',
                             $usuarioId
                         );
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             "UPDATE denuncia d
                              JOIN comentario c ON c.id = d.comentario_denunciado_id
                              LEFT JOIN projeto p ON p.id = c.projeto_id
@@ -246,19 +246,19 @@ class DenunciaDAO
                             $usuarioId,
                             $usuarioId
                         );
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             "UPDATE denuncia
                              SET status = 'removida', usuario_denunciado_id = NULL
                              WHERE usuario_denunciado_id = ?",
                             'i',
                             $usuarioId
                         );
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             'UPDATE denuncia SET denunciante_id = NULL WHERE denunciante_id = ?',
                             'i',
                             $usuarioId
                         );
-                        $this->executarAdmin(
+                        $this->fazerAcaoAdmin(
                             'UPDATE comentario resposta
                              JOIN comentario alvo ON alvo.id = resposta.comentario_pai_id
                              LEFT JOIN projeto p ON p.id = alvo.projeto_id
@@ -268,7 +268,7 @@ class DenunciaDAO
                             $usuarioId,
                             $usuarioId
                         );
-                        $this->executarAdmin('DELETE FROM usuario WHERE id = ?', 'i', $usuarioId);
+                        $this->fazerAcaoAdmin('DELETE FROM usuario WHERE id = ?', 'i', $usuarioId);
                         break;
 
                     default:
@@ -284,7 +284,7 @@ class DenunciaDAO
         }
     }
 
-    public function add(Denuncia $denuncia): bool
+    public function adicionar(Denuncia $denuncia): bool
     {
         global $conn;
 
@@ -298,14 +298,14 @@ class DenunciaDAO
 
         if (!$stmt) return false;
 
-        $motivo = $denuncia->getMotivo();
-        $data = $denuncia->getData()->format('Y-m-d H:i:s');
-        $status = $denuncia->getStatus()->value;
+        $motivo = $denuncia->pegarMotivo();
+        $data = $denuncia->pegarData()->format('Y-m-d H:i:s');
+        $status = $denuncia->pegarStatus()->value;
 
-        $denunciante = $denuncia->getDenunciante();
-        $denuncianteId = $denunciante ? $denunciante->getId() : null;
+        $denunciante = $denuncia->pegarDenunciante();
+        $denuncianteId = $denunciante ? $denunciante->pegarId() : null;
 
-        $denunciado = $denuncia->getDenunciado();
+        $denunciado = $denuncia->pegarDenunciado();
         $tipo = null;
         $comentarioId = null;
         $projetoId = null;
@@ -313,13 +313,13 @@ class DenunciaDAO
 
         if ($denunciado instanceof Projeto) {
             $tipo = 'projeto';
-            $projetoId = $denunciado->getId();
+            $projetoId = $denunciado->pegarId();
         } elseif ($denunciado instanceof Usuario) {
             $tipo = 'usuario';
-            $usuarioId = $denunciado->getId();
+            $usuarioId = $denunciado->pegarId();
         } elseif ($denunciado instanceof Comentario) {
             $tipo = 'comentario';
-            $comentarioId = $denunciado->getId();
+            $comentarioId = $denunciado->pegarId();
         } else {
             $stmt->close();
             return false;
@@ -346,7 +346,7 @@ class DenunciaDAO
     /**
      * Busca uma denúncia e carrega denunciante e entidade denunciada.
      */
-    public function get(int $id): ?Denuncia
+    public function buscar(int $id): ?Denuncia
     {
         global $conn;
 
@@ -366,7 +366,7 @@ class DenunciaDAO
 
         $denunciante = null;
         if ($dados['denunciante_id'] !== null) {
-            $denunciante = (new UsuarioDAO())->get(
+            $denunciante = (new UsuarioDAO())->buscar(
                 (int) $dados['denunciante_id']
             );
             if (!$denunciante) return null;
@@ -377,7 +377,7 @@ class DenunciaDAO
         switch ($dados['tipo']) {
             case 'projeto':
                 if ($dados['projeto_denunciado_id'] !== null) {
-                    $denunciado = (new ProjetoDAO())->get(
+                    $denunciado = (new ProjetoDAO())->buscar(
                         (int) $dados['projeto_denunciado_id']
                     );
                 }
@@ -385,7 +385,7 @@ class DenunciaDAO
 
             case 'usuario':
                 if ($dados['usuario_denunciado_id'] !== null) {
-                    $denunciado = (new UsuarioDAO())->get(
+                    $denunciado = (new UsuarioDAO())->buscar(
                         (int) $dados['usuario_denunciado_id']
                     );
                 }
@@ -393,7 +393,7 @@ class DenunciaDAO
 
             case 'comentario':
                 if ($dados['comentario_denunciado_id'] !== null) {
-                    $denunciado = (new ComentarioDAO())->get(
+                    $denunciado = (new ComentarioDAO())->buscar(
                         (int) $dados['comentario_denunciado_id']
                     );
                 }
@@ -415,7 +415,7 @@ class DenunciaDAO
     /**
      * Atualiza o motivo e o status de uma denúncia existente.
      */
-    public function update(int $id, Denuncia $denuncia): bool
+    public function atualizar(int $id, Denuncia $denuncia): bool
     {
         global $conn;
 
@@ -425,8 +425,8 @@ class DenunciaDAO
 
         if (!$stmt) return false;
 
-        $motivo = $denuncia->getMotivo();
-        $status = $denuncia->getStatus()->value;
+        $motivo = $denuncia->pegarMotivo();
+        $status = $denuncia->pegarStatus()->value;
 
         $stmt->bind_param('ssi', $motivo, $status, $id);
         $ok = $stmt->execute();
@@ -438,7 +438,7 @@ class DenunciaDAO
     /**
      * Exclui uma denúncia pelo ID, aceitando string por compatibilidade.
      */
-    public function remove(int|string $identificador): void
+    public function apagar(int|string $identificador): void
     {
         global $conn;
 

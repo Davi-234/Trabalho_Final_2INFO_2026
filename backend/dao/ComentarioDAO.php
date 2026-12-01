@@ -11,7 +11,7 @@ require_once __DIR__ . '/../configuracao/conexao.php';
 class ComentarioDAO
 {
 
-    public function add(Comentario $comentario): bool
+    public function adicionar(Comentario $comentario): bool
     {
         global $conn;
 
@@ -23,12 +23,12 @@ class ComentarioDAO
 
         if (!$stmt) return false;
 
-        $conteudo = $comentario->getConteudo();
-        $data = $comentario->getDataPostagem()->format('Y-m-d H:i:s');
-        $usuarioId = $comentario->getDono()->getId();
-        $projetoId = $comentario->getProjeto()->getId();
-        $pai = $comentario->getPai();
-        $comentarioPaiId = $pai?->getId();
+        $conteudo = $comentario->pegarConteudo();
+        $data = $comentario->pegarDataPostagem()->format('Y-m-d H:i:s');
+        $usuarioId = $comentario->pegarDono()->pegarId();
+        $projetoId = $comentario->pegarProjeto()->pegarId();
+        $pai = $comentario->pegarPai();
+        $comentarioPaiId = $pai?->pegarId();
 
         $stmt->bind_param(
             'ssiii',
@@ -45,7 +45,7 @@ class ComentarioDAO
         return $ok;
     }
 
-    public function getTodosProjeto(Projeto $proj): ?array
+    public function listarComentariosDoProjeto(Projeto $proj): ?array
     {
         global $conn;
 
@@ -55,7 +55,7 @@ class ComentarioDAO
              ORDER BY data ASC, id ASC'
         );
         if (!$stmt) return null;
-        $projetoId = $proj->getId();
+        $projetoId = $proj->pegarId();
         $stmt->bind_param('i', $projetoId);
         if (!$stmt->execute()) {
             $stmt->close();
@@ -99,8 +99,8 @@ class ComentarioDAO
 
         if (!$dados) return null;
 
-        $dono = (new UsuarioDAO())->get((int) $dados['usuario_id']);
-        $projeto = (new ProjetoDAO())->get((int) $dados['projeto_id']);
+        $dono = (new UsuarioDAO())->buscar((int) $dados['usuario_id']);
+        $projeto = (new ProjetoDAO())->buscar((int) $dados['projeto_id']);
 
         if (!$dono || !$projeto) return null;
 
@@ -154,12 +154,12 @@ class ComentarioDAO
     /**
      * Busca um comentário pelo ID usando o carregador de relações completo.
      */
-    public function get(int $id): ?Comentario
+    public function buscar(int $id): ?Comentario
     {
         return $this->buscarComentario($id);
     }
 
-    public function getDoUsuario(int $id, int $usuarioId): ?Comentario
+    public function buscarDoUsuario(int $id, int $usuarioId): ?Comentario
     {
         global $conn;
 
@@ -180,7 +180,7 @@ class ComentarioDAO
         return $linha ? $this->buscarComentario((int) $linha['id']) : null;
     }
 
-    public function updateDoUsuario(
+    public function atualizarDoUsuario(
         int $id,
         int $usuarioId,
         Comentario $comentario
@@ -196,15 +196,15 @@ class ComentarioDAO
             return false;
         }
 
-        $conteudo = $comentario->getConteudo();
-        $paiId = $comentario->getPai()?->getId();
+        $conteudo = $comentario->pegarConteudo();
+        $paiId = $comentario->pegarPai()?->pegarId();
         $stmt->bind_param('siii', $conteudo, $paiId, $id, $usuarioId);
         $ok = $stmt->execute();
         $stmt->close();
         return $ok;
     }
 
-    public function removeDoUsuario(int $id, int $usuarioId): bool
+    public function apagarDoUsuario(int $id, int $usuarioId): bool
     {
         global $conn;
 
@@ -262,7 +262,7 @@ class ComentarioDAO
     /**
      * Atualiza o conteúdo e o comentário pai de um comentário existente.
      */
-    public function update(int $id, Comentario $comentario): bool
+    public function atualizar(int $id, Comentario $comentario): bool
     {
         global $conn;
 
@@ -274,9 +274,9 @@ class ComentarioDAO
 
         if (!$stmt) return false;
 
-        $conteudo = $comentario->getConteudo();
-        $pai = $comentario->getPai();
-        $paiId = $pai ? $pai->getId() : null;
+        $conteudo = $comentario->pegarConteudo();
+        $pai = $comentario->pegarPai();
+        $paiId = $pai ? $pai->pegarId() : null;
 
         $stmt->bind_param('sii', $conteudo, $paiId, $id);
         $ok = $stmt->execute();
@@ -288,7 +288,7 @@ class ComentarioDAO
     /**
      * Exclui um comentário pelo ID; converte a string recebida para inteiro.
      */
-    public function remove(int|string $identificador): void
+    public function apagar(int|string $identificador): void
     {
         global $conn;
 

@@ -6,10 +6,10 @@ require_once __DIR__ . '/../utilidades/util.php';
 
 function responderGerenciamentoComentario(int $status, array $dados): never
 {
-    responderJson($status, $dados);
+    responderDados($status, $dados);
 }
 
-iniciarSessaoSegura();
+iniciarSessaoProtegida();
 if (!isset($_SESSION['usuario_id']) || !is_int($_SESSION['usuario_id'])) {
     responderGerenciamentoComentario(401, ['sucesso' => false, 'mensagem' => 'Entre na sua conta.']);
 }
@@ -26,7 +26,7 @@ try {
     $id = filter_var($dados['id'] ?? null, FILTER_VALIDATE_INT);
     $acao = $dados['acao'] ?? null;
     if (
-        !tokenCsrfValido($dados['csrf_token'] ?? null)
+        !tokenDeSegurancaValido($dados['csrf_token'] ?? null)
         || $id === false
         || $id < 1
         || !in_array($acao, ['editar', 'excluir'], true)
@@ -36,17 +36,17 @@ try {
 
     $service = new ComentarioService(new ComentarioDAO());
     if ($acao === 'excluir') {
-        $service->removeDoUsuario($id, $_SESSION['usuario_id']);
+        $service->apagarDoUsuario($id, $_SESSION['usuario_id']);
     } else {
         if (!is_string($dados['conteudo'] ?? null)) {
             responderGerenciamentoComentario(422, ['sucesso' => false, 'mensagem' => 'Informe o conteúdo do comentário.']);
         }
-        $comentario = (new ComentarioDAO())->getDoUsuario($id, $_SESSION['usuario_id']);
+        $comentario = (new ComentarioDAO())->buscarDoUsuario($id, $_SESSION['usuario_id']);
         if ($comentario === null) {
             responderGerenciamentoComentario(404, ['sucesso' => false, 'mensagem' => 'Comentário não encontrado.']);
         }
-        $comentario->setConteudo($dados['conteudo']);
-        $service->updateDoUsuario($id, $_SESSION['usuario_id'], $comentario);
+        $comentario->mudarConteudo($dados['conteudo']);
+        $service->atualizarDoUsuario($id, $_SESSION['usuario_id'], $comentario);
     }
     registrarAtividade(
         $acao === 'excluir' ? 'comentario_excluido' : 'comentario_editado',

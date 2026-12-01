@@ -1,11 +1,11 @@
 <?php
 require_once __DIR__ . '/../seguranca/sessao.php';
 require_once __DIR__ . '/../utilidades/util.php';
-iniciarSessaoSegura();
+iniciarSessaoProtegida();
 
 if (
     $_SERVER['REQUEST_METHOD'] !== 'POST' ||
-    !tokenCsrfValido($_POST['csrf_token'] ?? null)
+    !tokenDeSegurancaValido($_POST['csrf_token'] ?? null)
 ) {
     http_response_code(400);
     exit('Solicitação inválida.');

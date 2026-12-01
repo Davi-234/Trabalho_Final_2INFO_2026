@@ -6,10 +6,10 @@ require_once __DIR__ . '/../utilidades/util.php';
 
 function responderAvaliacao(int $status, array $dados): never
 {
-    responderJson($status, $dados);
+    responderDados($status, $dados);
 }
 
-iniciarSessaoSegura();
+iniciarSessaoProtegida();
 if (!isset($_SESSION['usuario_id']) || !is_int($_SESSION['usuario_id'])) {
     responderAvaliacao(401, ['sucesso' => false, 'mensagem' => 'Entre na sua conta para avaliar.']);
 }
@@ -25,7 +25,7 @@ try {
         responderAvaliacao(400, ['sucesso' => false, 'mensagem' => 'Os dados enviados são inválidos.']);
     }
     if (
-        !tokenCsrfValido($dados['csrf_token'] ?? null)
+        !tokenDeSegurancaValido($dados['csrf_token'] ?? null)
         || filter_var($dados['projeto_id'] ?? null, FILTER_VALIDATE_INT) < 1
         || filter_var($dados['nota'] ?? null, FILTER_VALIDATE_INT) < 1
         || filter_var($dados['nota'] ?? null, FILTER_VALIDATE_INT) > 5
@@ -35,8 +35,8 @@ try {
 
     $projetoId = (int) $dados['projeto_id'];
     $nota = (int) $dados['nota'];
-    $usuario = (new UsuarioDAO())->get($_SESSION['usuario_id']);
-    $projeto = (new ProjetoDAO())->getPublico($projetoId);
+    $usuario = (new UsuarioDAO())->buscar($_SESSION['usuario_id']);
+    $projeto = (new ProjetoDAO())->buscarProjetoPublico($projetoId);
     if ($usuario === null || $projeto === null) {
         responderAvaliacao(404, ['sucesso' => false, 'mensagem' => 'Projeto não encontrado.']);
     }

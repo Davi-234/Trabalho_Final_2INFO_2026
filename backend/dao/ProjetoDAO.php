@@ -5,7 +5,7 @@ require_once __DIR__ . '/../configuracao/conexao.php';
 
 class ProjetoDAO
 {
-    public function incrementarViews(int $projetoId): bool
+    public function aumentarVisualizacoes(int $projetoId): bool
     {
         global $conn;
 
@@ -26,7 +26,7 @@ class ProjetoDAO
      * Verifica se o usuário já possui outro projeto com esse nome.
      * A edição pode ignorar o próprio projeto na verificação.
      */
-    public function existeNomeParaUsuario(string $nome, int $usuarioId, ?int $projetoIdExcluir = null): bool
+    public function nomeJaExisteParaUsuario(string $nome, int $usuarioId, ?int $projetoIdExcluir = null): bool
     {
         global $conn;
 
@@ -61,7 +61,7 @@ class ProjetoDAO
      * Lista projetos públicos filtrados, ordenados e paginados.
      * Retorna projetos e metadados de paginação no formato usado pelo controller.
      */
-    public function listarPublicos(
+    public function listarProjetosPublicos(
         string $busca,
         string $nivel,
         string $status,
@@ -70,8 +70,40 @@ class ProjetoDAO
         string $ordenar,
         bool $inverter
     ): array {
-        global $conn;
+        $filtros = $this->criarFiltrosPublicos($busca, $nivel, $status, $tecnologias);
+        $total = $this->contarProjetosPublicos($filtros);
 
+        $porPagina = 10;
+        $totalPaginas = max(1, (int) ceil($total / $porPagina));
+        $pagina = min($pagina, $totalPaginas);
+        $offset = ($pagina - 1) * $porPagina;
+
+        $projetos = $this->buscarPaginaProjetosPublicos(
+            $filtros,
+            $porPagina,
+            $offset,
+            $ordenar,
+            $inverter
+        );
+
+        return [
+            'projetos' => $projetos,
+            'pagina' => $pagina,
+            'totalPaginas' => $totalPaginas,
+        ];
+    }
+
+    /**
+     * Monta filtros SQL fixos e valores separados para consultas preparadas.
+     *
+     * @return array{where: string, valores: array, tipos: string}
+     */
+    private function criarFiltrosPublicos(
+        string $busca,
+        string $nivel,
+        string $status,
+        string $tecnologias
+    ): array {
         $condicoes = ['p.visibilidade = 1'];
         $valores = [];
         $tipos = '';
@@ -104,23 +136,49 @@ class ProjetoDAO
             $tipos .= 's';
         }
 
-        $where = implode(' AND ', $condicoes);
-        $stmt = $conn->prepare("SELECT COUNT(*) AS total FROM projeto p WHERE $where");
+        return [
+            'where' => implode(' AND ', $condicoes),
+            'valores' => $valores,
+            'tipos' => $tipos,
+        ];
+    }
+
+    /** Conta os projetos correspondentes aos filtros antes de calcular as páginas. */
+    private function contarProjetosPublicos(array $filtros): int
+    {
+        global $conn;
+
+        $stmt = $conn->prepare(
+            "SELECT COUNT(*) AS total FROM projeto p WHERE {$filtros['where']}"
+        );
         if (!$stmt) {
             throw new RuntimeException('Não foi possível preparar a busca de projetos.');
         }
-        $this->bindValores($stmt, $tipos, $valores);
+
+        $valores = $filtros['valores'];
+        $this->prepararValores($stmt, $filtros['tipos'], $valores);
         if (!$stmt->execute()) {
             $stmt->close();
             throw new RuntimeException('Não foi possível contar os projetos.');
         }
+
         $total = (int) $stmt->get_result()->fetch_assoc()['total'];
         $stmt->close();
+        return $total;
+    }
 
-        $porPagina = 10;
-        $totalPaginas = max(1, (int) ceil($total / $porPagina));
-        $pagina = min($pagina, $totalPaginas);
-        $offset = ($pagina - 1) * $porPagina;
+    /**
+     * Busca uma página de projetos. O nome da coluna vem de uma lista permitida,
+     * pois nomes de coluna e direção SQL não podem ser enviados como parâmetros.
+     */
+    private function buscarPaginaProjetosPublicos(
+        array $filtros,
+        int $porPagina,
+        int $offset,
+        string $ordenar,
+        bool $inverter
+    ): array {
+        global $conn;
 
         $colunasOrdenacao = [
             'recentes' => 'p.data_criacao',
@@ -131,9 +189,10 @@ class ProjetoDAO
         if (!isset($colunasOrdenacao[$ordenar])) {
             throw new InvalidArgumentException('Critério de ordenação inválido.');
         }
+
         $direcao = $inverter ? 'ASC' : 'DESC';
-        $valoresPagina = [...$valores, $porPagina, $offset];
-        $tiposPagina = $tipos . 'ii';
+        $valoresPagina = [...$filtros['valores'], $porPagina, $offset];
+        $tiposPagina = $filtros['tipos'] . 'ii';
 
         $sql = "SELECT
                     p.id,
@@ -153,14 +212,14 @@ class ProjetoDAO
                     FROM avaliacao
                     GROUP BY projeto_id
                 ) a ON a.projeto_id = p.id
-                WHERE $where
+                WHERE {$filtros['where']}
                 ORDER BY {$colunasOrdenacao[$ordenar]} $direcao, p.id DESC
                 LIMIT ? OFFSET ?";
         $stmt = $conn->prepare($sql);
         if (!$stmt) {
             throw new RuntimeException('Não foi possível preparar a listagem de projetos.');
         }
-        $this->bindValores($stmt, $tiposPagina, $valoresPagina);
+        $this->prepararValores($stmt, $tiposPagina, $valoresPagina);
         if (!$stmt->execute()) {
             $stmt->close();
             throw new RuntimeException('Não foi possível carregar os projetos.');
@@ -169,28 +228,30 @@ class ProjetoDAO
         $projetos = [];
         $resultado = $stmt->get_result();
         while ($linha = $resultado->fetch_assoc()) {
-            $projetos[] = [
-                'id' => (int) $linha['id'],
-                'nome' => $linha['nome'],
-                'descricao' => $linha['descricao'],
-                'views' => (int) $linha['views'],
-                'comentarios' => (int) $linha['comentarios'],
-                'avaliacao' => round((float) $linha['avaliacao'], 1),
-            ];
+            $projetos[] = $this->montarResumoProjetoPublico($linha);
         }
         $stmt->close();
 
+        return $projetos;
+    }
+
+    /** Converte os valores do banco para o formato usado pelas telas públicas. */
+    private function montarResumoProjetoPublico(array $linha): array
+    {
         return [
-            'projetos' => $projetos,
-            'pagina' => $pagina,
-            'totalPaginas' => $totalPaginas,
+            'id' => (int) $linha['id'],
+            'nome' => $linha['nome'],
+            'descricao' => $linha['descricao'],
+            'views' => (int) $linha['views'],
+            'comentarios' => (int) $linha['comentarios'],
+            'avaliacao' => round((float) $linha['avaliacao'], 1),
         ];
     }
 
     /**
      * Lista os dados resumidos dos projetos pertencentes ao usuário informado.
      */
-    public function listarDoUsuario(int $usuarioId): array
+    public function listarProjetosDoUsuario(int $usuarioId): array
     {
         global $conn;
 
@@ -228,7 +289,7 @@ class ProjetoDAO
      * Busca o projeto pelo link apenas se ele estiver público.
      * Retorna o objeto completo ou null se não existir/não estiver visível.
      */
-    public function getPublico(int|string $identificador): ?Projeto
+    public function buscarProjetoPublico(int|string $identificador): ?Projeto
     {
         global $conn;
         $sql = (is_string($identificador)) ? 'SELECT id FROM projeto WHERE link_repositorio = ? AND visibilidade = 1' :
@@ -251,14 +312,14 @@ class ProjetoDAO
             return null;
         }
 
-        $projeto = $this->get((int) $linha['id']);
-        return $projeto !== null && $projeto->isPublico() ? $projeto : null;
+        $projeto = $this->buscar((int) $linha['id']);
+        return $projeto !== null && $projeto->ehPublico() ? $projeto : null;
     }
 
     /**
      * Busca um projeto somente quando seu ID e o ID do dono correspondem.
      */
-    public function getDoUsuario(int $projetoId, int $usuarioId): ?Projeto
+    public function buscarDoUsuario(int $projetoId, int $usuarioId): ?Projeto
     {
         global $conn;
 
@@ -275,14 +336,14 @@ class ProjetoDAO
         }
         $linha = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        return $linha ? $this->get((int) $linha['id']) : null;
+        return $linha ? $this->buscar((int) $linha['id']) : null;
     }
 
     /**
      * Exclui um projeto apenas se pertencer ao usuário informado.
      * Retorna false se nenhum projeto correspondente foi removido.
      */
-    public function removeDoUsuario(int $projetoId, int $usuarioId): bool
+    public function apagarDoUsuario(int $projetoId, int $usuarioId): bool
     {
         global $conn;
 
@@ -302,7 +363,7 @@ class ProjetoDAO
     /**
      * Atualiza campos e relacionamentos de um projeto pertencente ao usuário.
      */
-    public function updateDoUsuario(int $projetoId, int $usuarioId, array $valores): bool
+    public function atualizarDoUsuario(int $projetoId, int $usuarioId, array $valores): bool
     {
         return $this->atualizar($projetoId, $valores, $usuarioId);
     }
@@ -311,7 +372,7 @@ class ProjetoDAO
      * Vincula dinamicamente valores a um statement usando os tipos do mysqli.
      * Recebe os valores por referência porque bind_param exige essa forma.
      */
-    private function bindValores(mysqli_stmt $stmt, string $tipos, array &$valores): void
+    private function prepararValores(mysqli_stmt $stmt, string $tipos, array &$valores): void
     {
         if ($tipos === '') {
             return;
@@ -327,7 +388,7 @@ class ProjetoDAO
         }
     }
 
-    private function salvarRelacionamentos(
+    private function salvarLigacoesDoProjeto(
         int $projetoId,
         array $itens,
         string $tabela,
@@ -354,13 +415,13 @@ class ProjetoDAO
         }
 
         foreach ($itens as $item) {
-            if (!is_object($item) || !method_exists($item, 'getNome')) {
+            if (!is_object($item) || !method_exists($item, 'pegarNome')) {
                 $stmtItem->close();
                 $stmtRelacao->close();
                 return false;
             }
 
-            $nome = $item->getNome();
+            $nome = $item->pegarNome();
             $stmtItem->bind_param('s', $nome);
 
             if (!$stmtItem->execute()) {
@@ -391,7 +452,7 @@ class ProjetoDAO
      * Insere um projeto e suas tags/tecnologias em uma única transação.
      * Retorna false e desfaz tudo se qualquer parte da operação falhar.
      */
-    public function add(Projeto $projeto): bool
+    public function adicionar(Projeto $projeto): bool
     {
         global $conn;
 
@@ -409,16 +470,16 @@ class ProjetoDAO
                 throw new RuntimeException($conn->error);
             }
 
-            $visibilidade = $projeto->isPublico() ? 1 : 0;
-            $data = $projeto->getDataCriacao()->format('Y-m-d H:i:s');
-            $descricao = $projeto->getDescricao();
-            $nome = $projeto->getTitulo();
-            $status = $projeto->getStatus()->value;
-            $nivel = $projeto->getNivel()->value;
-            $imagem = $projeto->getImagemProjeto();
-            $views = $projeto->getViews();
-            $link = $projeto->getLinkRepositorio();
-            $usuarioId = $projeto->getDono()->getId();
+            $visibilidade = $projeto->ehPublico() ? 1 : 0;
+            $data = $projeto->pegarDataCriacao()->format('Y-m-d H:i:s');
+            $descricao = $projeto->pegarDescricao();
+            $nome = $projeto->pegarTitulo();
+            $status = $projeto->pegarStatus()->value;
+            $nivel = $projeto->pegarNivel()->value;
+            $imagem = $projeto->pegarImagemDoProjeto();
+            $views = $projeto->pegarVisualizacoes();
+            $link = $projeto->pegarLinkRepositorio();
+            $usuarioId = $projeto->pegarDono()->pegarId();
 
             $stmt->bind_param(
                 'issssssisi',
@@ -441,9 +502,9 @@ class ProjetoDAO
             $projetoId = (int) $conn->insert_id;
             $stmt->close();
 
-            if (!$this->salvarRelacionamentos(
+            if (!$this->salvarLigacoesDoProjeto(
                 $projetoId,
-                $projeto->getTags(),
+                $projeto->pegarTags(),
                 'tag',
                 'projeto_tag',
                 'tag_id'
@@ -451,9 +512,9 @@ class ProjetoDAO
                 throw new RuntimeException('Falha ao salvar tags.');
             }
 
-            if (!$this->salvarRelacionamentos(
+            if (!$this->salvarLigacoesDoProjeto(
                 $projetoId,
-                $projeto->getTecnologias(),
+                $projeto->pegarTecnologias(),
                 'tecnologia',
                 'projeto_tecnologia',
                 'tecnologias_id'
@@ -474,7 +535,7 @@ class ProjetoDAO
      * Busca um projeto por link (string) ou ID (int), carregando dono e relações.
      * Retorna null quando o projeto ou algum dado essencial não é encontrado.
      */
-    public function get(string|int $identificador): ?Projeto
+    public function buscar(string|int $identificador): ?Projeto
     {
         global $conn;
 
@@ -502,59 +563,17 @@ class ProjetoDAO
         }
 
         $id = (int) $dados['id'];
-        $dono = (new UsuarioDAO())->get((int) $dados['usuario_id']);
+        $dono = (new UsuarioDAO())->buscar((int) $dados['usuario_id']);
 
         if (!$dono) {
             return null;
         }
 
-        $tags = [];
-        $stmt = $conn->prepare(
-            'SELECT t.id, t.nome
-             FROM tag t
-             INNER JOIN projeto_tag pt ON pt.tag_id = t.id
-             WHERE pt.projeto_id = ?'
-        );
-
-        if (!$stmt) return null;
-
-        $stmt->bind_param('i', $id);
-        if (!$stmt->execute()) {
-            $stmt->close();
+        $tags = $this->listarTagsDoProjeto($id);
+        $tecnologias = $this->listarTecnologiasDoProjeto($id);
+        if ($tags === null || $tecnologias === null) {
             return null;
         }
-
-        $resultado = $stmt->get_result();
-        while ($linha = $resultado->fetch_assoc()) {
-            $tags[] = new Tag($linha['nome'], (int) $linha['id']);
-        }
-        $stmt->close();
-
-        $tecnologias = [];
-        $stmt = $conn->prepare(
-            'SELECT t.id, t.nome
-             FROM tecnologia t
-             INNER JOIN projeto_tecnologia pt
-                 ON pt.tecnologias_id = t.id
-             WHERE pt.projeto_id = ?'
-        );
-
-        if (!$stmt) return null;
-
-        $stmt->bind_param('i', $id);
-        if (!$stmt->execute()) {
-            $stmt->close();
-            return null;
-        }
-
-        $resultado = $stmt->get_result();
-        while ($linha = $resultado->fetch_assoc()) {
-            $tecnologias[] = new Tecnologia(
-                $linha['nome'],
-                (int) $linha['id']
-            );
-        }
-        $stmt->close();
 
         $projeto = new Projeto(
             $dados['nome'],
@@ -571,10 +590,10 @@ class ProjetoDAO
             $id
         );
 
-        $projeto->setViews((int) $dados['views']);
+        $projeto->mudarVisualizacoes((int) $dados['views']);
 
         if (!empty($dados['data_atualizacao'])) {
-            $projeto->setDataAtualizacao(
+            $projeto->mudarDataAtualizacao(
                 new DateTime($dados['data_atualizacao'])
             );
         }
@@ -582,23 +601,85 @@ class ProjetoDAO
         return $projeto;
     }
 
+    /** Carrega as tags ligadas ao projeto; null indica erro de consulta. */
+    private function listarTagsDoProjeto(int $projetoId): ?array
+    {
+        global $conn;
+
+        $stmt = $conn->prepare(
+            'SELECT t.id, t.nome
+             FROM tag t
+             INNER JOIN projeto_tag pt ON pt.tag_id = t.id
+             WHERE pt.projeto_id = ?'
+        );
+        if (!$stmt) {
+            return null;
+        }
+
+        $stmt->bind_param('i', $projetoId);
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return null;
+        }
+
+        $tags = [];
+        $resultado = $stmt->get_result();
+        while ($linha = $resultado->fetch_assoc()) {
+            $tags[] = new Tag($linha['nome'], (int) $linha['id']);
+        }
+        $stmt->close();
+
+        return $tags;
+    }
+
+    /** Carrega as tecnologias ligadas ao projeto; null indica erro de consulta. */
+    private function listarTecnologiasDoProjeto(int $projetoId): ?array
+    {
+        global $conn;
+
+        $stmt = $conn->prepare(
+            'SELECT t.id, t.nome
+             FROM tecnologia t
+             INNER JOIN projeto_tecnologia pt
+                 ON pt.tecnologias_id = t.id
+             WHERE pt.projeto_id = ?'
+        );
+        if (!$stmt) {
+            return null;
+        }
+
+        $stmt->bind_param('i', $projetoId);
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return null;
+        }
+
+        $tecnologias = [];
+        $resultado = $stmt->get_result();
+        while ($linha = $resultado->fetch_assoc()) {
+            $tecnologias[] = new Tecnologia($linha['nome'], (int) $linha['id']);
+        }
+        $stmt->close();
+
+        return $tecnologias;
+    }
+
     /**
      * Atualiza campos e relações do projeto sem exigir uma verificação de dono.
-     * Para alterações de usuário, prefira updateDoUsuario().
+     * Para alterações de usuário, prefira atualizarDoUsuario().
      */
-    public function update(string|int $identificador, array $valores): bool
+    public function atualizar(string|int $identificador, array $valores): bool
     {
         return $this->atualizar($identificador, $valores, null);
     }
 
     /**
-     * Executa a atualização comum; quando recebe usuário, restringe a operação ao dono.
-     * Campos e relações são gravados dentro da mesma transação.
+     * Separa os campos simples das listas de tags e tecnologias.
+     *
+     * @return array{sets: array, params: array, tipos: string, tags: ?array, tecnologias: ?array}
      */
-    private function atualizar(string|int $identificador, array $valores, ?int $usuarioId): bool
+    private function separarCamposDaAtualizacao(array $valores): array
     {
-        global $conn;
-
         $permitidas = [
             'visibilidade' => 'visibilidade',
             'descricao' => 'descricao',
@@ -608,7 +689,7 @@ class ProjetoDAO
             'nivel' => 'nivel',
             'imagem_projeto' => 'imagem_projeto',
             'views' => 'views',
-            'link_repositorio' => 'link_repositorio'
+            'link_repositorio' => 'link_repositorio',
         ];
 
         $sets = [];
@@ -622,12 +703,10 @@ class ProjetoDAO
                 $tags = $valor;
                 continue;
             }
-
             if ($atributo === 'tecnologias') {
                 $tecnologias = $valor;
                 continue;
             }
-
             if (!isset($permitidas[$atributo])) {
                 continue;
             }
@@ -635,7 +714,6 @@ class ProjetoDAO
             if ($valor instanceof BackedEnum) {
                 $valor = $valor->value;
             }
-
             if ($atributo === 'visibilidade' || $atributo === 'views') {
                 $valor = (int) $valor;
                 $tipos .= 'i';
@@ -646,6 +724,24 @@ class ProjetoDAO
             $sets[] = $permitidas[$atributo] . ' = ?';
             $params[] = $valor;
         }
+
+        return compact('sets', 'params', 'tipos', 'tags', 'tecnologias');
+    }
+
+    /**
+     * Executa a atualização comum; quando recebe usuário, restringe a operação ao dono.
+     * Campos e relações são gravados dentro da mesma transação.
+     */
+    private function atualizar(string|int $identificador, array $valores, ?int $usuarioId): bool
+    {
+        global $conn;
+
+        $campos = $this->separarCamposDaAtualizacao($valores);
+        $sets = $campos['sets'];
+        $params = $campos['params'];
+        $tipos = $campos['tipos'];
+        $tags = $campos['tags'];
+        $tecnologias = $campos['tecnologias'];
 
         if (!$sets && $tags === null && $tecnologias === null) {
             return false;
@@ -715,43 +811,25 @@ class ProjetoDAO
             $projetoId = (int) $linha['id'];
 
             if ($tags !== null) {
-                $stmt = $conn->prepare(
-                    'DELETE FROM projeto_tag WHERE projeto_id = ?'
-                );
-                if (!$stmt) throw new RuntimeException($conn->error);
-                $stmt->bind_param('i', $projetoId);
-                if (!$stmt->execute()) throw new RuntimeException($stmt->error);
-                $stmt->close();
-
-                if (!$this->salvarRelacionamentos(
+                $this->trocarLigacoesDoProjeto(
                     $projetoId,
                     $tags,
                     'tag',
                     'projeto_tag',
-                    'tag_id'
-                )) {
-                    throw new RuntimeException('Falha ao atualizar tags.');
-                }
+                    'tag_id',
+                    'tags'
+                );
             }
 
             if ($tecnologias !== null) {
-                $stmt = $conn->prepare(
-                    'DELETE FROM projeto_tecnologia WHERE projeto_id = ?'
-                );
-                if (!$stmt) throw new RuntimeException($conn->error);
-                $stmt->bind_param('i', $projetoId);
-                if (!$stmt->execute()) throw new RuntimeException($stmt->error);
-                $stmt->close();
-
-                if (!$this->salvarRelacionamentos(
+                $this->trocarLigacoesDoProjeto(
                     $projetoId,
                     $tecnologias,
                     'tecnologia',
                     'projeto_tecnologia',
-                    'tecnologias_id'
-                )) {
-                    throw new RuntimeException('Falha ao atualizar tecnologias.');
-                }
+                    'tecnologias_id',
+                    'tecnologias'
+                );
             }
 
             $conn->commit();
@@ -764,10 +842,50 @@ class ProjetoDAO
     }
 
     /**
+     * Remove as relações antigas e grava a nova lista dentro da transação do chamador.
+     * Os nomes de tabela são constantes internas, nunca dados recebidos do usuário.
+     */
+    private function trocarLigacoesDoProjeto(
+        int $projetoId,
+        array $itens,
+        string $tabela,
+        string $tabelaRelacao,
+        string $colunaRelacao,
+        string $nomeRelacao
+    ): void {
+        global $conn;
+
+        $stmt = $conn->prepare(
+            "DELETE FROM $tabelaRelacao WHERE projeto_id = ?"
+        );
+        if (!$stmt) {
+            throw new RuntimeException($conn->error);
+        }
+
+        $stmt->bind_param('i', $projetoId);
+        if (!$stmt->execute()) {
+            $erro = $stmt->error;
+            $stmt->close();
+            throw new RuntimeException($erro);
+        }
+        $stmt->close();
+
+        if (!$this->salvarLigacoesDoProjeto(
+            $projetoId,
+            $itens,
+            $tabela,
+            $tabelaRelacao,
+            $colunaRelacao
+        )) {
+            throw new RuntimeException("Falha ao atualizar {$nomeRelacao}.");
+        }
+    }
+
+    /**
      * Exclui um projeto pelo link (string) ou pelo ID (int).
      * Este método não verifica o dono; use removeDoUsuario em operações de usuário.
      */
-    public function remove(string|int $identificador): void
+    public function apagar(string|int $identificador): void
     {
         global $conn;
 
@@ -783,8 +901,3 @@ class ProjetoDAO
         $stmt->close();
     }
 }
-
-/**
- * Insere um comentário com autor, projeto e, se existir, comentário pai.
- * Retorna se o INSERT foi executado.
- */

@@ -26,7 +26,7 @@ try {
     $inverter = ($_GET['inverter'] ?? '') === '1';
 
     $projetoService = new ProjetoService(new ProjetoDAO());
-    $resultado = $projetoService->listarPublicos($busca, $nivel, $status, $tecnologias, $pagina, $ordenar, $inverter);
+    $resultado = $projetoService->listarProjetosPublicos($busca, $nivel, $status, $tecnologias, $pagina, $ordenar, $inverter);
 
     // O service/DAO já entrega os dados no formato consumido pela tela de busca.
     echo json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

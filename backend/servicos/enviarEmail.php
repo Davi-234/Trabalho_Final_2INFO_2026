@@ -28,7 +28,7 @@ class SendPulseEmailService
 
 	public function enviarRedefinicaoSenha(string $destinatario, string $link): void
 	{
-		$autenticacao = $this->solicitarToken();
+		$autenticacao = $this->pedirToken();
 		$token = $autenticacao['access_token'] ?? null;
 		if (!is_string($token) || $token === '') {
 			throw new RuntimeException('A API SendPulse não retornou um token de acesso.');
@@ -89,7 +89,7 @@ class SendPulseEmailService
 			. "Acesse este link para escolher uma nova senha:\n{$link}\n\n"
 			. "Se você não solicitou a redefinição, ignore esta mensagem.";
 
-		$this->solicitar('/smtp/emails', [
+		$this->fazerPedido('/smtp/emails', [
 			'Authorization: Bearer ' . $token,
 		], [
 			'email' => [
@@ -109,7 +109,7 @@ class SendPulseEmailService
 
 	public function enviarConfirmacaoEmail(string $destinatario, string $link): void
 	{
-		$autenticacao = $this->solicitarToken();
+		$autenticacao = $this->pedirToken();
 		$token = $autenticacao['access_token'] ?? null;
 		if (!is_string($token) || $token === '') {
 			throw new RuntimeException('A API SendPulse não retornou um token de acesso.');
@@ -125,7 +125,7 @@ class SendPulseEmailService
 		$texto = "Confirme seu e-mail para ativar sua conta DevShare:\n{$link}\n\n"
 			. "Este link expira em 24 horas. Se você não criou a conta, ignore esta mensagem.";
 
-		$this->solicitar('/smtp/emails', [
+		$this->fazerPedido('/smtp/emails', [
 			'Authorization: Bearer ' . $token,
 		], [
 			'email' => [
@@ -143,16 +143,16 @@ class SendPulseEmailService
 		]);
 	}
 
-	private function solicitarToken(): array
+	private function pedirToken(): array
 	{
-		return $this->solicitar('/oauth/access_token', [], [
+		return $this->fazerPedido('/oauth/access_token', [], [
 			'grant_type' => 'client_credentials',
 			'client_id' => $this->clientId,
 			'client_secret' => $this->clientSecret,
 		]);
 	}
 
-	private function solicitar(string $caminho, array $cabecalhosAdicionais, array $dados): array
+	private function fazerPedido(string $caminho, array $cabecalhosAdicionais, array $dados): array
 	{
 		$cabecalhos = array_merge([
 			'Content-Type: application/json',

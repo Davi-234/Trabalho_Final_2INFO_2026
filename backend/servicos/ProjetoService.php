@@ -19,7 +19,7 @@ class ProjetoService
      * Valida filtros e ordenação antes de solicitar ao DAO a lista pública paginada.
      * Retorna os projetos e os metadados de paginação.
      */
-    public function listarPublicos(
+    public function listarProjetosPublicos(
         string $busca,
         string $nivel,
         string $status,
@@ -42,19 +42,19 @@ class ProjetoService
             throw new InvalidArgumentException('Filtros de busca inválidos.');
         }
 
-        return $this->projetoDAO->listarPublicos($busca, $nivel, $status, $tecnologias, $pagina, $ordenar, $inverter);
+        return $this->projetoDAO->listarProjetosPublicos($busca, $nivel, $status, $tecnologias, $pagina, $ordenar, $inverter);
     }
 
     /**
      * Valida os campos e relações do projeto e pede ao DAO para cadastrá-lo.
      * Lança RuntimeException se o DAO não conseguir salvar.
      */
-    public function add(Projeto $projeto): void
+    public function adicionar(Projeto $projeto): void
     {
         // Regras de dados ficam no service; o DAO cuida apenas de persistir.
-        $this->validarProjeto($projeto);
-        $this->validarNomeDisponivel($projeto);
-        if (!$this->projetoDAO->add($projeto)) {
+        $this->conferirProjeto($projeto);
+        $this->conferirNomeDisponivel($projeto);
+        if (!$this->projetoDAO->adicionar($projeto)) {
             throw new RuntimeException('Não foi possível salvar o projeto.');
         }
     }
@@ -62,18 +62,18 @@ class ProjetoService
      * Busca por link apenas projetos públicos.
      * Retorna null para link vazio, longo demais ou sem projeto público correspondente.
      */
-    public function get(string|int $linkRepositorio): ?Projeto
+    public function buscar(string|int $linkRepositorio): ?Projeto
     {
         // A busca por link é pública; projetos privados não são retornados aqui.
         if ($linkRepositorio === '' || strlen($linkRepositorio) > 255) {
             return null;
         }
-        return $this->projetoDAO->getPublico($linkRepositorio);
+        return $this->projetoDAO->buscarProjetoPublico($linkRepositorio);
     }
 
     public function registrarVisualizacao(int $projetoId): void
     {
-        if ($projetoId < 1 || !$this->projetoDAO->incrementarViews($projetoId)) {
+        if ($projetoId < 1 || !$this->projetoDAO->aumentarVisualizacoes($projetoId)) {
             throw new RuntimeException('Não foi possível registrar a visualização do projeto.');
         }
     }
@@ -82,74 +82,74 @@ class ProjetoService
      * Lista os projetos pertencentes ao usuário indicado pelo ID.
      * Rejeita IDs inválidos antes de chamar o DAO.
      */
-    public function listarDoUsuario(int $usuarioId): array
+    public function listarProjetosDoUsuario(int $usuarioId): array
     {
-        $this->validarId($usuarioId, 'Conta');
-        return $this->projetoDAO->listarDoUsuario($usuarioId);
+        $this->conferirId($usuarioId, 'Conta');
+        return $this->projetoDAO->listarProjetosDoUsuario($usuarioId);
     }
 
     /**
      * Busca um projeto somente se projeto e usuário forem os IDs informados.
      * Retorna null se não existir ou não pertencer à conta.
      */
-    public function getDoUsuario(int $projetoId, int $usuarioId): ?Projeto
+    public function buscarDoUsuario(int $projetoId, int $usuarioId): ?Projeto
     {
-        $this->validarId($projetoId, 'Projeto');
-        $this->validarId($usuarioId, 'Conta');
-        return $this->projetoDAO->getDoUsuario($projetoId, $usuarioId);
+        $this->conferirId($projetoId, 'Projeto');
+        $this->conferirId($usuarioId, 'Conta');
+        return $this->projetoDAO->buscarDoUsuario($projetoId, $usuarioId);
     }
 
     /**
      * Exclui somente o projeto pertencente à conta informada.
      * Retorna false se nenhum projeto correspondente foi removido.
      */
-    public function removeDoUsuario(int $projetoId, int $usuarioId): bool
+    public function apagarDoUsuario(int $projetoId, int $usuarioId): bool
     {
         // O DAO retorna false quando não existe projeto com esse dono.
-        $this->validarId($projetoId, 'Projeto');
-        $this->validarId($usuarioId, 'Conta');
-        return $this->projetoDAO->removeDoUsuario($projetoId, $usuarioId);
+        $this->conferirId($projetoId, 'Projeto');
+        $this->conferirId($usuarioId, 'Conta');
+        return $this->projetoDAO->apagarDoUsuario($projetoId, $usuarioId);
     }
 
     /**
      * Valida e atualiza projeto e relações somente para o dono informado.
      * Compara também o dono do objeto e lança RuntimeException se o DAO falhar.
      */
-    public function updateDoUsuario(int $projetoId, int $usuarioId, Projeto $projeto): void
+    public function atualizarDoUsuario(int $projetoId, int $usuarioId, Projeto $projeto): void
     {
-        $this->validarId($projetoId, 'Projeto');
-        $this->validarId($usuarioId, 'Conta');
-        $this->validarProjeto($projeto);
+        $this->conferirId($projetoId, 'Projeto');
+        $this->conferirId($usuarioId, 'Conta');
+        $this->conferirProjeto($projeto);
 
-        if ($projeto->getDono()->getId() !== $usuarioId) {
+        if ($projeto->pegarDono()->pegarId() !== $usuarioId) {
             throw new InvalidArgumentException('O dono do projeto não corresponde à conta autenticada.');
         }
 
-        $this->validarNomeDisponivel($projeto, $projetoId);
+        $this->conferirNomeDisponivel($projeto, $projetoId);
 
         // Converte o objeto de domínio para os campos que o DAO sabe atualizar.
         $valores = [
-            'visibilidade' => $projeto->isPublico(),
-            'descricao' => $projeto->getDescricao(),
-            'nome' => $projeto->getTitulo(),
-            'status' => $projeto->getStatus(),
-            'nivel' => $projeto->getNivel(),
-            'imagem_projeto' => $projeto->getImagemProjeto(),
-            'link_repositorio' => $projeto->getLinkRepositorio(),
-            'tags' => $projeto->getTags(),
-            'tecnologias' => $projeto->getTecnologias(),
+            'visibilidade' => $projeto->ehPublico(),
+            'descricao' => $projeto->pegarDescricao(),
+            'nome' => $projeto->pegarTitulo(),
+            'status' => $projeto->pegarStatus(),
+            'nivel' => $projeto->pegarNivel(),
+            'imagem_projeto' => $projeto->pegarImagemDoProjeto(),
+            'link_repositorio' => $projeto->pegarLinkRepositorio(),
+            'tags' => $projeto->pegarTags(),
+            'tecnologias' => $projeto->pegarTecnologias(),
         ];
 
-        if (!$this->projetoDAO->updateDoUsuario($projetoId, $usuarioId, $valores)) {
+        if (!$this->projetoDAO->atualizarDoUsuario($projetoId, $usuarioId, $valores)) {
             throw new RuntimeException('Não foi possível atualizar o projeto.');
         }
     }
 
-    private function validarNomeDisponivel(Projeto $projeto, ?int $projetoIdExcluir = null): void
+    private function conferirNomeDisponivel(Projeto $projeto, ?int $projetoIdExcluir = null): void
     {
-        if ($this->projetoDAO->existeNomeParaUsuario(
-            $projeto->getTitulo(),
-            $projeto->getDono()->getId(),
+        if ($this->projetoDAO->nomeJaExisteParaUsuario(
+            $projeto->pegarTitulo(),
+            $projeto->pegarDono()->pegarId(),
             $projetoIdExcluir
         )) {
             throw new InvalidArgumentException('Você já possui um projeto com esse nome.');
@@ -160,17 +160,17 @@ class ProjetoService
      * Confere os campos, URL, caminho da imagem, tags e tecnologias do projeto.
      * Normaliza título, descrição e link; dados inválidos geram InvalidArgumentException.
      */
-    private function validarProjeto(Projeto $projeto): void
+    private function conferirProjeto(Projeto $projeto): void
     {
-        $this->validarId($projeto->getDono()->getId(), 'Conta');
+        $this->conferirId($projeto->pegarDono()->pegarId(), 'Conta');
 
         // Normaliza textos para evitar salvar espaços no início ou no fim.
-        $titulo = trim($projeto->getTitulo());
-        $descricao = trim($projeto->getDescricao());
-        $link = trim($projeto->getLinkRepositorio());
-        $projeto->setTitulo($titulo);
-        $projeto->setDescricao($descricao);
-        $projeto->setLinkRepositorio($link);
+        $titulo = trim($projeto->pegarTitulo());
+        $descricao = trim($projeto->pegarDescricao());
+        $link = trim($projeto->pegarLinkRepositorio());
+        $projeto->mudarTitulo($titulo);
+        $projeto->mudarDescricao($descricao);
+        $projeto->mudarLinkRepositorio($link);
         $partesLink = parse_url($link);
         if (
             $titulo === '' || strlen($titulo) > 200 ||
@@ -183,7 +183,7 @@ class ProjetoService
             throw new InvalidArgumentException('Confira o título, a descrição e o link do projeto.');
         }
 
-        $imagem = $projeto->getImagemProjeto();
+        $imagem = $projeto->pegarImagemDoProjeto();
         if (
             $imagem !== null &&
             (
@@ -198,15 +198,15 @@ class ProjetoService
 
         // Cada item precisa ser do tipo esperado e respeitar os limites do banco.
         foreach ([
-            'tags' => [$projeto->getTags(), Tag::class, 30],
-            'tecnologias' => [$projeto->getTecnologias(), Tecnologia::class, 50],
+            'tags' => [$projeto->pegarTags(), Tag::class, 30],
+            'tecnologias' => [$projeto->pegarTecnologias(), Tecnologia::class, 50],
         ] as $campo => [$itens, $classe, $limite]) {
             if ($itens === [] || count($itens) > 20) {
                 throw new InvalidArgumentException('Informe tags e tecnologias válidas.');
             }
 
             foreach ($itens as $item) {
-                if (!($item instanceof $classe) || trim($item->getNome()) === '' || strlen($item->getNome()) > $limite) {
+                if (!($item instanceof $classe) || trim($item->pegarNome()) === '' || strlen($item->pegarNome()) > $limite) {
                     throw new InvalidArgumentException("Há um item inválido em {$campo}.");
                 }
             }
@@ -217,7 +217,7 @@ class ProjetoService
      * Garante que IDs de conta e projeto sejam positivos.
      * O nome da entidade é usado para montar a mensagem do erro.
      */
-    private function validarId(int $id, string $entidade): void
+    private function conferirId(int $id, string $entidade): void
     {
         if ($id < 1) {
             throw new InvalidArgumentException("Identificador de {$entidade} inválido.");

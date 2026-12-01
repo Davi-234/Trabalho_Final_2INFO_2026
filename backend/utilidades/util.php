@@ -1,6 +1,6 @@
 <?php
 
-function responderJson(int $status, array $dados): never
+function responderDados(int $status, array $dados): never
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -10,7 +10,7 @@ function responderJson(int $status, array $dados): never
 
 function responderMensagem(int $status, string $mensagem, ?bool $sucesso = null): never
 {
-    responderJson($status, [
+    responderDados($status, [
         'sucesso' => $sucesso ?? ($status < 400),
         'mensagem' => $mensagem,
     ]);

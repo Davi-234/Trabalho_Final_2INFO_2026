@@ -9,7 +9,7 @@ require_once __DIR__ . '/../configuracao/conexao.php';
  */
 class UsuarioDAO
 {
-    public function add(Usuario $usuario): bool
+    public function adicionar(Usuario $usuario): bool
     {
         global $conn;
 
@@ -23,13 +23,13 @@ class UsuarioDAO
             return false;
         }
 
-        $nome = $usuario->getNome();
-        $email = $usuario->getEmail();
-        $senha = password_hash($usuario->getSenha(), PASSWORD_DEFAULT);
-        $github = $usuario->getPerfilGithub();
-        $linkedin = $usuario->getPerfilLinkedin();
-        $lattes = $usuario->getPerfilLattes();
-        $tipo = $usuario->getTipo()->value;
+        $nome = $usuario->pegarNome();
+        $email = $usuario->pegarEmail();
+        $senha = password_hash($usuario->pegarSenha(), PASSWORD_DEFAULT);
+        $github = $usuario->pegarPerfilGithub();
+        $linkedin = $usuario->pegarPerfilLinkedin();
+        $lattes = $usuario->pegarPerfilLattes();
+        $tipo = $usuario->pegarTipo()->value;
 
         $stmt->bind_param(
             'sssssss',
@@ -52,7 +52,7 @@ class UsuarioDAO
      * Busca um usuário pelo e-mail (string) ou pelo ID (int).
      * Retorna null quando não encontra uma conta ou a consulta falha.
      */
-    public function get(string|int $identificador): ?Usuario
+    public function buscar(string|int $identificador): ?Usuario
     {
         global $conn;
 
@@ -91,7 +91,7 @@ class UsuarioDAO
             (bool) ($dados['email_confirmado'] ?? true)
         );
 
-        $usuario->setTipo(NivelUsuario::from($dados['tipo']));
+        $usuario->mudarTipo(NivelUsuario::from($dados['tipo']));
 
         return $usuario;
     }
@@ -118,7 +118,7 @@ class UsuarioDAO
      * Substitui o hash de senha de uma conta identificada pelo ID.
      * Usado na migração de hashes antigos e na atualização de senha.
      */
-    public function updatePasswordHash(int $id, string $passwordHash): bool
+    public function atualizarSenhaProtegida(int $id, string $passwordHash): bool
     {
         global $conn;
 
@@ -324,7 +324,7 @@ class UsuarioDAO
      * Atualiza apenas os campos de usuário incluídos na lista permitida.
      * O identificador pode ser o e-mail (string) ou o ID (int).
      */
-    public function update(
+    public function atualizar(
         string|int $identificador,
         array $atributo_valor
     ): bool {
@@ -395,7 +395,7 @@ class UsuarioDAO
      * Exclui um usuário pelo e-mail (string) ou pelo ID (int).
      * Retorna se o comando DELETE foi executado.
      */
-    public function remove(string|int $identificador): bool
+    public function apagar(string|int $identificador): bool
     {
         global $conn;
 

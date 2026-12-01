@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
-exigirUsuarioAutenticado();
-$csrfToken = obterTokenCsrf();
+verificarUsuarioLogado();
+$csrfToken = pegarTokenDeSeguranca();
 ?>
 <!doctype html>
 <html lang="en">

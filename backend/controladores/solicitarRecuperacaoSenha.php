@@ -42,7 +42,7 @@ try {
 	require_once __DIR__ . '/../servicos/service.php';
 	$usuarioDAO = new UsuarioDAO();
 	$usuarioService = new UsuarioService($usuarioDAO);
-	$usuario = $usuarioService->get(trim($email));
+	$usuario = $usuarioService->buscar(trim($email));
 	if ($usuario === null) {
 		responderSolicitacaoRecuperacao(404, 'E-mail não cadastrado.');
 	}

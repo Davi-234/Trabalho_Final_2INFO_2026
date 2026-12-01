@@ -18,17 +18,17 @@ class AvaliacaoDAO
             return false;
         }
 
-        $nota = $avaliacao->getNota();
-        $data = $avaliacao->getDataCriacao()->format('Y-m-d H:i:s');
-        $projetoId = $avaliacao->getProjeto()->getId();
-        $usuarioId = $avaliacao->getUsuario()->getId();
+        $nota = $avaliacao->pegarNota();
+        $data = $avaliacao->pegarDataCriacao()->format('Y-m-d H:i:s');
+        $projetoId = $avaliacao->pegarProjeto()->pegarId();
+        $usuarioId = $avaliacao->pegarUsuario()->pegarId();
         $stmt->bind_param('isii', $nota, $data, $projetoId, $usuarioId);
         $ok = $stmt->execute();
         $stmt->close();
         return $ok;
     }
 
-    public function getTodasProjeto(int $identificador_proj): ?array
+    public function listarAvaliacoesDoProjeto(int $identificador_proj): ?array
     {
         global $conn;
 
@@ -49,7 +49,7 @@ class AvaliacaoDAO
         $avaliacoes = [];
 
         while ($dados = $resultado->fetch_assoc()) {
-            $avaliacao = $this->get((int) $dados['id']);
+            $avaliacao = $this->buscar((int) $dados['id']);
 
             if ($avaliacao !== null) {
                 $avaliacoes[] = $avaliacao;
@@ -61,7 +61,7 @@ class AvaliacaoDAO
         return $avaliacoes;
     }
 
-    public function add(Avaliacao $avaliacao): bool
+    public function adicionar(Avaliacao $avaliacao): bool
     {
         global $conn;
 
@@ -73,10 +73,10 @@ class AvaliacaoDAO
 
         if (!$stmt) return false;
 
-        $nota = $avaliacao->getNota();
-        $data = $avaliacao->getDataCriacao()->format('Y-m-d H:i:s');
-        $projetoId = $avaliacao->getProjeto()->getId();
-        $usuarioId = $avaliacao->getUsuario()->getId();
+        $nota = $avaliacao->pegarNota();
+        $data = $avaliacao->pegarDataCriacao()->format('Y-m-d H:i:s');
+        $projetoId = $avaliacao->pegarProjeto()->pegarId();
+        $usuarioId = $avaliacao->pegarUsuario()->pegarId();
 
         $stmt->bind_param(
             'isii',
@@ -95,7 +95,7 @@ class AvaliacaoDAO
     /**
      * Busca uma avaliação e carrega o projeto e o usuário associados.
      */
-    public function get(int $id): ?Avaliacao
+    public function buscar(int $id): ?Avaliacao
     {
         global $conn;
 
@@ -115,8 +115,8 @@ class AvaliacaoDAO
 
         if (!$dados) return null;
 
-        $projeto = (new ProjetoDAO())->get((int) $dados['projeto_id']);
-        $usuario = (new UsuarioDAO())->get((int) $dados['usuario_id']);
+        $projeto = (new ProjetoDAO())->buscar((int) $dados['projeto_id']);
+        $usuario = (new UsuarioDAO())->buscar((int) $dados['usuario_id']);
 
         if (!$projeto || !$usuario) return null;
 
@@ -132,7 +132,7 @@ class AvaliacaoDAO
     /**
      * Atualiza a nota, o favorito e a curtida da avaliação.
      */
-    public function update(int $id, Avaliacao $avaliacao): bool
+    public function atualizar(int $id, Avaliacao $avaliacao): bool
     {
         global $conn;
 
@@ -144,7 +144,7 @@ class AvaliacaoDAO
 
         if (!$stmt) return false;
 
-        $nota = $avaliacao->getNota();
+        $nota = $avaliacao->pegarNota();
 
         $stmt->bind_param('ii', $nota, $id);
 
@@ -157,7 +157,7 @@ class AvaliacaoDAO
     /**
      * Exclui uma avaliação pelo ID.
      */
-    public function remove(int|string $identificador): void
+    public function apagar(int|string $identificador): void
     {
         global $conn;
 

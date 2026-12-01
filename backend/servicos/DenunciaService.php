@@ -12,32 +12,32 @@ class DenunciaService
         $this->denunciaDAO = $denunciaDAO;
     }
 
-    public function add(Denuncia $denuncia): void
+    public function adicionar(Denuncia $denuncia): void
     {
-        if (!$denuncia->getMotivo()) return;
-        if (!($this->denunciaDAO->add($denuncia))) {
+        if (!$denuncia->pegarMotivo()) return;
+        if (!($this->denunciaDAO->adicionar($denuncia))) {
             throw new RuntimeException('Não foi possível denunciar.');
         }
     }
 
-    public function get(int $id): ?Denuncia
+    public function buscar(int $id): ?Denuncia
     {
         if ($id <= 0) return null;
-        return $this->denunciaDAO->get($id);
+        return $this->denunciaDAO->buscar($id);
     }
 
-    public function update(
+    public function atualizar(
         int $id,
         Denuncia $denuncia
     ): void {
-        if (!$denuncia->getMotivo()) return;
-        if (!($this->denunciaDAO->update($id, $denuncia))) {
+        if (!$denuncia->pegarMotivo()) return;
+        if (!($this->denunciaDAO->atualizar($id, $denuncia))) {
             throw new RuntimeException('Não foi possível atualizar essa denúncia.');
         }
     }
 
-    public function remove(Denuncia $denuncia): void
+    public function apagar(Denuncia $denuncia): void
     {
-        $this->denunciaDAO->remove($denuncia->getId());
+        $this->denunciaDAO->apagar($denuncia->pegarId());
     }
 }

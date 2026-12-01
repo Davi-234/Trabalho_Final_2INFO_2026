@@ -1,13 +1,13 @@
 <?php
 require_once __DIR__ . '/../utilidades/util.php';
 
-function Cadastro(int $status, bool $sucesso, string $mensagem): void
+function responderCadastro(int $status, bool $sucesso, string $mensagem): void
 {
 	responderMensagem($status, $mensagem, $sucesso);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-	Cadastro(405, false, 'Método não permitido.');
+	responderCadastro(405, false, 'Método não permitido.');
 }
 
 $nome = $_POST['nome'] ?? null;
@@ -17,14 +17,14 @@ $linkGithub = $_POST['link_github'] ?? null;
 $linkLinkedin = $_POST['link_linkedin'] ?? null;
 
 if (!is_string($nome) || !is_string($email) || !is_string($senha)) {
-	Cadastro(400, false, 'Dados obrigatórios do cadastro não foram enviados.');
+	responderCadastro(400, false, 'Dados obrigatórios do cadastro não foram enviados.');
 }
 
 if (
 	($linkGithub !== null && !is_string($linkGithub)) ||
 	($linkLinkedin !== null && !is_string($linkLinkedin))
 ) {
-	Cadastro(400, false, 'Os links informados são inválidos.');
+	responderCadastro(400, false, 'Os links informados são inválidos.');
 }
 
 try {
@@ -39,7 +39,7 @@ try {
 	);
 
 	$usuarioService = new UsuarioService(new UsuarioDAO());
-	$usuarioService->add($usuario);
+	$usuarioService->adicionar($usuario);
 	registrarAtividade('usuario_cadastrado');
 
 	$token = null;
@@ -73,17 +73,17 @@ try {
 			}
 		}
 		error_log($erroEnvio->getMessage());
-		Cadastro(
+		responderCadastro(
 			201,
 			true,
 			'Conta criada, mas não foi possível enviar o e-mail. Acesse a tela de login para solicitar outro link de confirmação.'
 		);
 	}
 
-	Cadastro(201, true, 'Cadastro realizado. Enviamos um link para confirmar seu e-mail antes do primeiro login.');
+	responderCadastro(201, true, 'Cadastro realizado. Enviamos um link para confirmar seu e-mail antes do primeiro login.');
 } catch (InvalidArgumentException $erro) {
-	Cadastro(422, false, $erro->getMessage());
+	responderCadastro(422, false, $erro->getMessage());
 } catch (Throwable $erro) {
 	error_log($erro->getMessage());
-	Cadastro(500, false, 'Não foi possível concluir o cadastro. Tente novamente.');
+	responderCadastro(500, false, 'Não foi possível concluir o cadastro. Tente novamente.');
 }

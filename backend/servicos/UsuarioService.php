@@ -19,14 +19,14 @@ class UsuarioService
      * Normaliza e valida os dados de uma conta antes de pedir ao DAO para cadastrá-la.
      * Lança InvalidArgumentException para dados inválidos e RuntimeException se falhar ao salvar.
      */
-    public function add(Usuario $usuario): void
+    public function adicionar(Usuario $usuario): void
     {
         // Remove espaços acidentais antes de validar e salvar os dados.
-        $usuario->setNome(trim($usuario->getNome()));
-        $usuario->setEmail(trim($usuario->getEmail()));
-        $this->validarUsuario($usuario);
+        $usuario->mudarNome(trim($usuario->pegarNome()));
+        $usuario->mudarEmail(trim($usuario->pegarEmail()));
+        $this->conferirUsuario($usuario);
 
-        if (!$this->usuarioDAO->add($usuario)) {
+        if (!$this->usuarioDAO->adicionar($usuario)) {
             throw new RuntimeException('Não foi possível realizar o cadastro.');
         }
     }
@@ -35,7 +35,7 @@ class UsuarioService
      * Confere as credenciais e retorna o usuário autenticado ou null.
      * Também migra para password_hash uma senha válida que ainda use o hash legado.
      */
-    public function login(string $email, string $senha): ?Usuario
+    public function entrar(string $email, string $senha): ?Usuario
     {
         $email = trim($email);
         // null significa que os dados não autenticam nenhuma conta.
@@ -43,12 +43,12 @@ class UsuarioService
             return null;
         }
 
-        $usuario = $this->usuarioDAO->get($email);
+        $usuario = $this->usuarioDAO->buscar($email);
         if ($usuario === null) {
             return null;
         }
 
-        $hashArmazenado = $usuario->getSenha();
+        $hashArmazenado = $usuario->pegarSenha();
         if (!password_verify($senha, $hashArmazenado)) {
             // Aceita hashes antigos só para migrá-los para password_hash no login.
             $hashLegado = hash('sha256', $senha);
@@ -60,11 +60,11 @@ class UsuarioService
             }
 
             $novoHash = password_hash($senha, PASSWORD_DEFAULT);
-            if (!$this->usuarioDAO->updatePasswordHash($usuario->getId(), $novoHash)) {
+            if (!$this->usuarioDAO->atualizarSenhaProtegida($usuario->pegarId(), $novoHash)) {
                 throw new RuntimeException('Não foi possível atualizar a senha da conta.');
             }
 
-            $usuario->setSenha($novoHash);
+            $usuario->mudarSenha($novoHash);
         }
 
         if (!$usuario->emailConfirmado()) {
@@ -81,7 +81,7 @@ class UsuarioService
             return null;
         }
 
-        $usuario = $this->usuarioDAO->get($email);
+        $usuario = $this->usuarioDAO->buscar($email);
         if ($usuario === null || $usuario->emailConfirmado()) {
             return null;
         }
@@ -89,7 +89,7 @@ class UsuarioService
         $token = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $token);
         $expiraEm = new DateTimeImmutable('+24 hours');
-        if (!$this->usuarioDAO->criarTokenConfirmacaoEmail($usuario->getId(), $tokenHash, $expiraEm)) {
+        if (!$this->usuarioDAO->criarTokenConfirmacaoEmail($usuario->pegarId(), $tokenHash, $expiraEm)) {
             throw new RuntimeException('Não foi possível gerar o link de confirmação.');
         }
 
@@ -117,7 +117,7 @@ class UsuarioService
             return null;
         }
 
-        $usuario = $this->usuarioDAO->get($email);
+        $usuario = $this->usuarioDAO->buscar($email);
         if ($usuario === null) {
             return null;
         }
@@ -126,7 +126,7 @@ class UsuarioService
         // No banco fica somente o hash; o token original é enviado ao usuário.
         $tokenHash = hash('sha256', $token);
         $expiraEm = new DateTimeImmutable('+1 hour');
-        if (!$this->usuarioDAO->criarTokenRecuperacao($usuario->getId(), $tokenHash, $expiraEm)) {
+        if (!$this->usuarioDAO->criarTokenRecuperacao($usuario->pegarId(), $tokenHash, $expiraEm)) {
             throw new RuntimeException('Não foi possível gerar a recuperação de senha.');
         }
 
@@ -140,7 +140,7 @@ class UsuarioService
     public function redefinirSenha(string $token, string $novaSenha): void
     {
         // Valida antes de gastar uma consulta ao banco.
-        $this->validarSenha($novaSenha);
+        $this->conferirSenha($novaSenha);
         if (!preg_match('/\A[a-f0-9]{64}\z/', $token)) {
             throw new \InvalidArgumentException('O link de recuperação é inválido ou expirou.');
         }
@@ -156,11 +156,11 @@ class UsuarioService
      * Aplica as regras do cadastro: campos, limites, e-mail, links, senha e unicidade.
      * É privada porque só deve ser usada pelo fluxo de cadastro desta classe.
      */
-    private function validarUsuario(Usuario $usuario): void
+    private function conferirUsuario(Usuario $usuario): void
     {
-        $nome = $usuario->getNome();
-        $email = $usuario->getEmail();
-        if ($nome === '' || strlen($nome) > 100 || $email === '' || strlen($email) > 255 || $usuario->getSenha() === '') {
+        $nome = $usuario->pegarNome();
+        $email = $usuario->pegarEmail();
+        if ($nome === '' || strlen($nome) > 100 || $email === '' || strlen($email) > 255 || $usuario->pegarSenha() === '') {
             throw new InvalidArgumentException('Informe nome, e-mail e senha válidos.');
         }
 
@@ -169,11 +169,11 @@ class UsuarioService
         }
 
         // Reaproveita a mesma regra de URL no cadastro e na edição do perfil.
-        $this->validarLinkPerfil('GitHub', $usuario->getPerfilGithub());
-        $this->validarLinkPerfil('LinkedIn', $usuario->getPerfilLinkedin());
-        $this->validarSenha($usuario->getSenha(), false);
+        $this->conferirLinkPerfil('GitHub', $usuario->pegarPerfilGithub());
+        $this->conferirLinkPerfil('LinkedIn', $usuario->pegarPerfilLinkedin());
+        $this->conferirSenha($usuario->pegarSenha(), false);
 
-        if ($this->usuarioDAO->get($email) !== null) {
+        if ($this->usuarioDAO->buscar($email) !== null) {
             throw new InvalidArgumentException('Este endereço de e-mail já está cadastrado.');
         }
     }
@@ -182,13 +182,13 @@ class UsuarioService
      * Busca uma conta por e-mail (string) ou ID (int), rejeitando identificadores vazios.
      * Retorna null quando o identificador é inválido ou o DAO não encontra usuário.
      */
-    public function get(string|int $identificador): ?Usuario
+    public function buscar(string|int $identificador): ?Usuario
     {
         // Evita consultar o banco com identificadores vazios ou impossíveis.
         if ((is_string($identificador) && trim($identificador) === '') || (is_int($identificador) && $identificador < 1)) {
             return null;
         }
-        return $this->usuarioDAO->get($identificador);
+        return $this->usuarioDAO->buscar($identificador);
     }
 
     /**
@@ -231,17 +231,17 @@ class UsuarioService
         }
 
         foreach (['GitHub' => $linkGithub, 'LinkedIn' => $linkLinkedin] as $nomeCampo => $link) {
-            $this->validarLinkPerfil($nomeCampo, $link);
+            $this->conferirLinkPerfil($nomeCampo, $link);
         }
 
-        $usuarioAtual = $this->usuarioDAO->get($id);
+        $usuarioAtual = $this->usuarioDAO->buscar($id);
         if ($usuarioAtual === null) {
             throw new RuntimeException('Conta não encontrada.');
         }
 
         // E-mail pode continuar igual para esta conta, mas não pertencer a outra.
-        $usuarioComEmail = $this->usuarioDAO->get($email);
-        if ($usuarioComEmail !== null && $usuarioComEmail->getId() !== $id) {
+        $usuarioComEmail = $this->usuarioDAO->buscar($email);
+        if ($usuarioComEmail !== null && $usuarioComEmail->pegarId() !== $id) {
             throw new InvalidArgumentException('Este endereço de e-mail já está cadastrado.');
         }
 
@@ -253,11 +253,11 @@ class UsuarioService
             'link_linkedin' => $linkLinkedin ?: null,
         ];
         if ($novaSenha !== null && $novaSenha !== '') {
-            $this->validarSenha($novaSenha, true);
+            $this->conferirSenha($novaSenha, true);
             $dados['senha'] = $novaSenha;
         }
 
-        if (!$this->usuarioDAO->update($id, $dados)) {
+        if (!$this->usuarioDAO->atualizar($id, $dados)) {
             throw new RuntimeException('Não foi possível atualizar o perfil.');
         }
     }
@@ -266,10 +266,10 @@ class UsuarioService
      * Exclui a conta correspondente ao objeto recebido.
      * Lança RuntimeException se o ID não for válido ou se o DAO não conseguir excluir.
      */
-    public function remove(Usuario $usuario): void
+    public function apagar(Usuario $usuario): void
     {
         // O DAO devolve false quando a exclusão não pôde ser concluída.
-        if ($usuario->getId() < 1 || !$this->usuarioDAO->remove($usuario->getId())) {
+        if ($usuario->pegarId() < 1 || !$this->usuarioDAO->apagar($usuario->pegarId())) {
             throw new RuntimeException('Não foi possível excluir a conta.');
         }
     }
@@ -277,7 +277,7 @@ class UsuarioService
     /**
      * Aceita link opcional vazio; se preenchido, exige URL HTTP/HTTPS com tamanho permitido.
      */
-    private function validarLinkPerfil(string $nomeCampo, ?string $link): void
+    private function conferirLinkPerfil(string $nomeCampo, ?string $link): void
     {
         if ($link === null || trim($link) === '') {
             return;
@@ -299,7 +299,7 @@ class UsuarioService
      * Exige no mínimo 8 caracteres, maiúscula, minúscula, número e símbolo.
      * A flag $nova escolhe a mensagem adequada para senha nova ou cadastro.
      */
-    private function validarSenha(string $senha, bool $nova = true): void
+    private function conferirSenha(string $senha, bool $nova = true): void
     {
         // Mantém a política de senha igual no cadastro, perfil e recuperação.
         if (strlen($senha) < 8 || !preg_match('/[A-Z]/', $senha) || !preg_match('/[a-z]/', $senha) || !preg_match('/[0-9]/', $senha) || !preg_match('/[\W_]/', $senha)) {

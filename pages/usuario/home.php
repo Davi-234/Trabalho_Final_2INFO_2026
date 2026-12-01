@@ -1,12 +1,12 @@
 <?php
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
-exigirUsuarioAutenticado();
+verificarUsuarioLogado();
 require_once __DIR__ . '/../../backend/dao/dao.php';
-$csrfToken = obterTokenCsrf();
-$usuarioHome = (new UsuarioDAO())->get($_SESSION['usuario_id']);
-$emailUsuario = $usuarioHome?->getEmail() ?? '';
+$csrfToken = pegarTokenDeSeguranca();
+$usuarioHome = (new UsuarioDAO())->buscar($_SESSION['usuario_id']);
+$emailUsuario = $usuarioHome?->pegarEmail() ?? '';
 $inicialPerfil = $emailUsuario !== '' ? strtoupper(substr($emailUsuario, 0, 1)) : '?';
-$fotoPerfil = $usuarioHome?->getFotoPerfil();
+$fotoPerfil = $usuarioHome?->pegarFotoPerfil();
 $avatarUrl = '';
 if (is_string($fotoPerfil) && preg_match('/\Aassets\/images\/perfil_[a-f0-9]{32}\.(jpg|png|webp)\z/', $fotoPerfil)) {
   $avatarUrl = '../../' . $fotoPerfil;

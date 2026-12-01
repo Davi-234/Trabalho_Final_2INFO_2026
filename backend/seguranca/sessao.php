@@ -1,6 +1,6 @@
 <?php
 
-function iniciarSessaoSegura(): void
+function iniciarSessaoProtegida(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
@@ -19,9 +19,9 @@ function iniciarSessaoSegura(): void
     session_start();
 }
 
-function exigirUsuarioAutenticado(): void
+function verificarUsuarioLogado(): void
 {
-    iniciarSessaoSegura();
+    iniciarSessaoProtegida();
 
     if (!isset($_SESSION['usuario_id']) || !is_int($_SESSION['usuario_id'])) {
         header('Location: ../entrada/login.html', true, 302);
@@ -29,9 +29,9 @@ function exigirUsuarioAutenticado(): void
     }
 }
 
-function obterTokenCsrf(): string
+function pegarTokenDeSeguranca(): string
 {
-    iniciarSessaoSegura();
+    iniciarSessaoProtegida();
 
     if (!isset($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -40,7 +40,7 @@ function obterTokenCsrf(): string
     return $_SESSION['csrf_token'];
 }
 
-function tokenCsrfValido(mixed $token): bool
+function tokenDeSegurancaValido(mixed $token): bool
 {
     return is_string($token)
         && isset($_SESSION['csrf_token'])

@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
-$csrfToken = obterTokenCsrf();
+$csrfToken = pegarTokenDeSeguranca();
 ?>
 <!doctype html>
 <html lang="pt-BR">

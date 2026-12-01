@@ -3,7 +3,7 @@
 
 <?php
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
-$csrfToken = obterTokenCsrf();
+$csrfToken = pegarTokenDeSeguranca();
 
 require_once __DIR__ . '/../../backend/dao/dao.php';
 require_once __DIR__ . '/../../backend/servicos/service.php';
@@ -14,7 +14,7 @@ if ($idProjeto === false || $idProjeto < 1) {
   exit('Projeto não encontrado.');
 }
 $projetoService->registrarVisualizacao($idProjeto);
-$obj = $projetoService->get($idProjeto);
+$obj = $projetoService->buscar($idProjeto);
 if ($obj === null) {
   http_response_code(404);
   exit('Projeto não encontrado.');
@@ -25,12 +25,12 @@ $favoritos = 0;
 $mediaAvaliacao = 0.0;
 $avaliacao_usuario = null;
 try {
-  $avaliacoes = (new AvaliacaoService(new AvaliacaoDAO()))->getTodasProjeto($idProjeto);
+  $avaliacoes = (new AvaliacaoService(new AvaliacaoDAO()))->listarAvaliacoesDoProjeto($idProjeto);
   $somaAvaliacoes = 0;
   foreach ($avaliacoes as $a) {
-    $somaAvaliacoes += $a->getNota();
-    if ($a->getCurtida()) $curtidas++;
-    if ($a->getUsuario()->getId() === $_SESSION['usuario_id']) $avaliacao_usuario = $a;
+    $somaAvaliacoes += $a->pegarNota();
+    if ($a->pegarCurtida()) $curtidas++;
+    if ($a->pegarUsuario()->pegarId() === $_SESSION['usuario_id']) $avaliacao_usuario = $a;
   }
   if ($avaliacoes !== []) $mediaAvaliacao = round($somaAvaliacoes / count($avaliacoes), 1);
 } catch (Exception $ex) {
@@ -40,7 +40,7 @@ try {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Projeto <?= htmlspecialchars($obj->getTitulo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
+  <title>Projeto <?= htmlspecialchars($obj->pegarTitulo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
   <link rel="stylesheet" href="../../assets/css/global/projeto_global.css" />
   <link rel="stylesheet" href="../../assets/css/utilidades/tela_modal.css">
   <link rel="stylesheet" href="../../assets/css/utilidades/estilo_principal.css">
@@ -80,27 +80,27 @@ try {
     <!-- Projeto -->
     <section id="projeto" style="min-width: 30%;">
       <header>
-        <h2><?= htmlspecialchars($obj->getTitulo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h2>
+        <h2><?= htmlspecialchars($obj->pegarTitulo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h2>
         <p>Por:
           <?php
-          echo '<a href="perfil_usuario_visivel.php?id=' . (int) $obj->getDono()->getId()
+          echo '<a href="perfil_usuario_visivel.php?id=' . (int) $obj->pegarDono()->pegarId()
             . '" id="nome_dono_projeto">'
-            . htmlspecialchars($obj->getDono()->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . htmlspecialchars($obj->pegarDono()->pegarNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             . '</a>';
           ?>
         </p>
-        <?php if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_id'] !== $obj->getDono()->getId()): ?>
+        <?php if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_id'] !== $obj->pegarDono()->pegarId()): ?>
           <button type="button" data-denunciar data-tipo="usuario"
-            data-id="<?= (int) $obj->getDono()->getId() ?>">Denunciar usuário</button>
+            data-id="<?= (int) $obj->pegarDono()->pegarId() ?>">Denunciar usuário</button>
         <?php endif; ?>
-        <p><?php echo "Nível: " . $obj->getNivel()->value; ?></p>
+        <p><?php echo "Nível: " . $obj->pegarNivel()->value; ?></p>
       </header>
 
       <section id="descricao">
         <h3>Descrição:</h3>
         <p>
           <?php
-          echo nl2br(htmlspecialchars($obj->getDescricao(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+          echo nl2br(htmlspecialchars($obj->pegarDescricao(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
           ?>
         </p>
       </section>
@@ -109,9 +109,9 @@ try {
         <h3>Tecnologias Utilizadas:</h3>
         <ul>
           <?php
-          $tecnol = $obj->getTecnologias();
+          $tecnol = $obj->pegarTecnologias();
           foreach ($tecnol as $t) {
-            echo '<li>' . htmlspecialchars($t->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</li>';
+            echo '<li>' . htmlspecialchars($t->pegarNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</li>';
           }
           ?>
         </ul>
@@ -119,7 +119,7 @@ try {
 
       <section id="repositorio">
         <h3>Repositório:</h3>
-        <p><a href="<?= htmlspecialchars($obj->getLinkRepositorio(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Acessar projeto</a></p>
+        <p><a href="<?= htmlspecialchars($obj->pegarLinkRepositorio(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Acessar projeto</a></p>
       </section>
 
       <!-- Interações -->
@@ -130,7 +130,7 @@ try {
         <div id="interacoes-container">
           <!-- Curtida -->
           <div id="curtir">
-            <button type="button" id="coracao" <?php if ($avaliacao_usuario != null and $avaliacao_usuario->getCurtida()) echo "class=\"coracao\"" ?>php></button>
+            <button type="button" id="coracao" <?php if ($avaliacao_usuario != null and $avaliacao_usuario->pegarCurtida()) echo "class=\"coracao\"" ?>php></button>
           </div>
 
           <!-- Avaliação -->
@@ -161,10 +161,10 @@ try {
           <!-- Denunciar -->
           <div id="denunciar">
             <button type="button" data-denunciar data-tipo="projeto"
-              data-id="<?= (int) $obj->getId() ?>">Denunciar Projeto</button>
+              data-id="<?= (int) $obj->pegarId() ?>">Denunciar Projeto</button>
           </div>
           <div id="estatisticas">
-            <p>Visualizações: <?php echo $obj->getViews(); ?></p>
+            <p>Visualizações: <?php echo $obj->pegarVisualizacoes(); ?></p>
             <p>Curtidas: <?php echo $curtidas; ?></p>
           </div>
         </div>
@@ -190,48 +190,48 @@ try {
       <!-- Lista de comentários -->
       <section id="lista-comentarios">
         <?php
-        $comentarios = (new ComentarioService(new ComentarioDAO()))->getTodosProjeto($obj);
+        $comentarios = (new ComentarioService(new ComentarioDAO()))->listarComentariosDoProjeto($obj);
         if ($comentarios === null) {
           echo "Ninguém comentou nada :(";
         } else {
           foreach ($comentarios as $coment) {
-            $idDonoComentario = $coment->getDono()->getId();
-            $nomeDonoComentario = htmlspecialchars($coment->getDono()->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $conteudoComentario = htmlspecialchars($coment->getConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $dataComentario = htmlspecialchars($coment->getDataPostagem()->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
+            $idDonoComentario = $coment->pegarDono()->pegarId();
+            $nomeDonoComentario = htmlspecialchars($coment->pegarDono()->pegarNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $conteudoComentario = htmlspecialchars($coment->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $dataComentario = htmlspecialchars($coment->pegarDataPostagem()->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
             echo '<article class="comentario">'
               . '<header><p><strong>' . $nomeDonoComentario . '</strong></p><p>Publicado em: ' . $dataComentario . '</p></header>'
               . '<section><p>' . nl2br($conteudoComentario) . '</p></section>'
               . '<footer><nav><ul>';
             if (isset($_SESSION['usuario_id']) && $_SESSION['usuario_id'] === $idDonoComentario) {
-              echo '<li><button type="button" data-editar-comentario data-id="' . (int) $coment->getId()
-                . '" data-conteudo="' . htmlspecialchars($coment->getConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+              echo '<li><button type="button" data-editar-comentario data-id="' . (int) $coment->pegarId()
+                . '" data-conteudo="' . htmlspecialchars($coment->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
                 . '">Editar</button></li>'
-                . '<li><button type="button" data-excluir-comentario data-id="' . (int) $coment->getId()
+                . '<li><button type="button" data-excluir-comentario data-id="' . (int) $coment->pegarId()
                 . '">Excluir</button></li>';
             }
             if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_id'] !== $idDonoComentario) {
               echo '<li><button type="button" data-denunciar data-tipo="comentario" data-id="'
-                . (int) $coment->getId() . '">Denunciar comentário</button></li>';
+                . (int) $coment->pegarId() . '">Denunciar comentário</button></li>';
             }
             echo '<li><a href="#">Responder</a></li></ul></nav></footer>';
 
-            foreach ($coment->getFilhos() as $respostaComentario) {
-              $idDonoResposta = $respostaComentario->getDono()->getId();
-              $nomeDonoResposta = htmlspecialchars($respostaComentario->getDono()->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-              $conteudoResposta = htmlspecialchars($respostaComentario->getConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-              $dataResposta = htmlspecialchars($respostaComentario->getDataPostagem()->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
+            foreach ($coment->pegarFilhos() as $respostaComentario) {
+              $idDonoResposta = $respostaComentario->pegarDono()->pegarId();
+              $nomeDonoResposta = htmlspecialchars($respostaComentario->pegarDono()->pegarNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+              $conteudoResposta = htmlspecialchars($respostaComentario->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+              $dataResposta = htmlspecialchars($respostaComentario->pegarDataPostagem()->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
               echo '<article class="comentario resposta-comentario">'
                 . '<header><p><strong>' . $nomeDonoResposta . '</strong></p><p>Publicado em: ' . $dataResposta . '</p></header>'
                 . '<section><p>' . nl2br($conteudoResposta) . '</p></section>';
               if (isset($_SESSION['usuario_id']) && $_SESSION['usuario_id'] === $idDonoResposta) {
-                echo '<footer><button type="button" data-editar-comentario data-id="' . (int) $respostaComentario->getId()
-                  . '" data-conteudo="' . htmlspecialchars($respostaComentario->getConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                echo '<footer><button type="button" data-editar-comentario data-id="' . (int) $respostaComentario->pegarId()
+                  . '" data-conteudo="' . htmlspecialchars($respostaComentario->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
                   . '">Editar</button> <button type="button" data-excluir-comentario data-id="'
-                  . (int) $respostaComentario->getId() . '">Excluir</button></footer>';
+                  . (int) $respostaComentario->pegarId() . '">Excluir</button></footer>';
               } else {
                 echo '<footer><button type="button" data-denunciar data-tipo="comentario" data-id="'
-                  . (int) $respostaComentario->getId() . '">Denunciar comentário</button></footer>';
+                  . (int) $respostaComentario->pegarId() . '">Denunciar comentário</button></footer>';
               }
               echo '</article>';
             }

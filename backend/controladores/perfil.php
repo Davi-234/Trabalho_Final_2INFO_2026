@@ -5,10 +5,10 @@ require_once __DIR__ . '/../utilidades/util.php';
 
 function responderPerfil(int $status, array $dados): never
 {
-	responderJson($status, $dados);
+	responderDados($status, $dados);
 }
 
-function limparFotoPerfilLocal(?string $foto): void
+function apagarFotoDePerfil(?string $foto): void
 {
 	if ($foto === null || !preg_match('/\Aassets\/images\/perfil_[a-f0-9]{32}\.(jpg|png|webp)\z/', $foto)) {
 		return;
@@ -20,7 +20,7 @@ function limparFotoPerfilLocal(?string $foto): void
 	}
 }
 
-iniciarSessaoSegura();
+iniciarSessaoProtegida();
 if (!isset($_SESSION['usuario_id']) || !is_int($_SESSION['usuario_id'])) {
 	responderPerfil(401, ['sucesso' => false, 'mensagem' => 'É necessário entrar na conta.']);
 }
@@ -31,17 +31,17 @@ $metodo = $_SERVER['REQUEST_METHOD'] ?? '';
 
 try {
 	if ($metodo === 'GET') {
-		$usuario = $usuarioService->get($usuarioId);
+		$usuario = $usuarioService->buscar($usuarioId);
 		if ($usuario === null) {
 			responderPerfil(404, ['sucesso' => false, 'mensagem' => 'Conta não encontrada.']);
 		}
 
 		responderPerfil(200, ['usuario' => [
-			'nome' => $usuario->getNome(),
-			'email' => $usuario->getEmail(),
-			'link_github' => $usuario->getPerfilGithub(),
-			'link_linkedin' => $usuario->getPerfilLinkedin(),
-			'foto_perfil' => $usuario->getFotoPerfil(),
+			'nome' => $usuario->pegarNome(),
+			'email' => $usuario->pegarEmail(),
+			'link_github' => $usuario->pegarPerfilGithub(),
+			'link_linkedin' => $usuario->pegarPerfilLinkedin(),
+			'foto_perfil' => $usuario->pegarFotoPerfil(),
 		]]);
 	}
 
@@ -49,13 +49,13 @@ try {
 		responderPerfil(405, ['sucesso' => false, 'mensagem' => 'Método não permitido.']);
 	}
 
-	if (!tokenCsrfValido($_POST['csrf_token'] ?? null)) {
+	if (!tokenDeSegurancaValido($_POST['csrf_token'] ?? null)) {
 		responderPerfil(403, ['sucesso' => false, 'mensagem' => 'Token de segurança inválido. Atualize a página e tente novamente.']);
 	}
 
 	$acao = $_POST['acao'] ?? '';
 	if ($acao === 'imagem') {
-		$usuarioAtual = $usuarioService->get($usuarioId);
+		$usuarioAtual = $usuarioService->buscar($usuarioId);
 		if ($usuarioAtual === null) {
 			responderPerfil(404, ['sucesso' => false, 'mensagem' => 'Conta não encontrada.']);
 		}
@@ -89,7 +89,7 @@ try {
 			throw $erro;
 		}
 
-		limparFotoPerfilLocal($usuarioAtual->getFotoPerfil());
+		apagarFotoDePerfil($usuarioAtual->pegarFotoPerfil());
 		responderPerfil(200, [
 			'sucesso' => true,
 			'mensagem' => 'Imagem do perfil atualizada.',
@@ -102,13 +102,13 @@ try {
 		responderPerfil(422, ['sucesso' => false, 'mensagem' => 'Informe sua senha atual para confirmar a alteração.']);
 	}
 
-	$usuario = $usuarioService->get($usuarioId);
-	if ($usuario === null || $usuarioService->login($usuario->getEmail(), $senhaAtual) === null) {
+	$usuario = $usuarioService->buscar($usuarioId);
+	if ($usuario === null || $usuarioService->entrar($usuario->pegarEmail(), $senhaAtual) === null) {
 		responderPerfil(403, ['sucesso' => false, 'mensagem' => 'A senha atual está incorreta.']);
 	}
 
 	if ($acao === 'excluir') {
-		$usuarioService->remove($usuario);
+		$usuarioService->apagar($usuario);
 		$_SESSION = [];
 		if (ini_get('session.use_cookies')) {
 			$parametros = session_get_cookie_params();

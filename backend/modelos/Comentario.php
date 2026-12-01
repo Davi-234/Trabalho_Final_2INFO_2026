@@ -36,55 +36,55 @@ class Comentario extends Denunciado
     
 
 
-    public function getId(): int
+    public function pegarId(): int
     {
         return $this->id;
     }
 
 
-    public function setDono(Usuario $dono): void
+    public function mudarDono(Usuario $dono): void
     {
         $this->dono = $dono;
     }
 
 
-    public function getDono(): Usuario
+    public function pegarDono(): Usuario
     {
         return $this->dono;
     }
 
 
-    public function setConteudo(string $conteudo): void
+    public function mudarConteudo(string $conteudo): void
     {
         $this->conteudo = $conteudo;
     }
 
 
-    public function getConteudo(): string
+    public function pegarConteudo(): string
     {
         return $this->conteudo;
     }
 
 
-    public function setDataPostagem(DateTime $data_postagem): void
+    public function mudarDataPostagem(DateTime $data_postagem): void
     {
         $this->data_postagem = $data_postagem;
     }
 
 
-    public function getDataPostagem(): DateTime
+    public function pegarDataPostagem(): DateTime
     {
         return $this->data_postagem;
     }
 
 
-    public function setFilhos(array $filhos): void
+    public function mudarFilhos(array $filhos): void
     {
         $this->filhos = $filhos;
     }
 
 
-    public function getFilhos(): array
+    public function pegarFilhos(): array
     {
         return $this->filhos;
     }
@@ -96,34 +96,34 @@ class Comentario extends Denunciado
     }
 
 
-    public function setPai(?Comentario $pai): void
+    public function mudarPai(?Comentario $pai): void
     {
         $this->pai = $pai;
     }
 
 
-    public function getPai(): ?Comentario
+    public function pegarPai(): ?Comentario
     {
         return $this->pai;
     }
 
 
-    public function setProjeto(Projeto $projeto): void
+    public function mudarProjeto(Projeto $projeto): void
     {
         $this->projeto = $projeto;
     }
 
 
-    public function getProjeto(): Projeto
+    public function pegarProjeto(): Projeto
     {
         return $this->projeto;
     }
 
 
-    public function toString(): string
+    public function mostrarTexto(): string
     {
         return "Comentário de " .
-            $this->dono->getNome() .
+            $this->dono->pegarNome() .
             ": " .
             $this->conteudo .
             ", publicado em " .

@@ -5,10 +5,10 @@ require_once __DIR__ . '/../utilidades/util.php';
 
 function responderDenuncia(int $status, array $dados): never
 {
-    responderJson($status, $dados);
+    responderDados($status, $dados);
 }
 
-iniciarSessaoSegura();
+iniciarSessaoProtegida();
 if (!isset($_SESSION['usuario_id']) || !is_int($_SESSION['usuario_id'])) {
     responderDenuncia(401, ['sucesso' => false, 'mensagem' => 'Entre na sua conta para denunciar.']);
 }
@@ -18,7 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     responderDenuncia(405, ['sucesso' => false, 'mensagem' => 'Método não permitido.']);
 }
 
-if (!tokenCsrfValido($_POST['csrf_token'] ?? null)) {
+if (!tokenDeSegurancaValido($_POST['csrf_token'] ?? null)) {
     responderDenuncia(403, ['sucesso' => false, 'mensagem' => 'Token de segurança inválido. Atualize a página e tente novamente.']);
 }
 
@@ -46,47 +46,47 @@ if ($quantidadeCaracteres === false || $quantidadeCaracteres < 1 || $quantidadeC
 }
 
 try {
-    $denunciante = (new UsuarioDAO())->get($_SESSION['usuario_id']);
+    $denunciante = (new UsuarioDAO())->buscar($_SESSION['usuario_id']);
     if ($denunciante === null) {
         responderDenuncia(401, ['sucesso' => false, 'mensagem' => 'Sua conta não foi encontrada. Entre novamente.']);
     }
 
     switch ($tipo) {
         case 'projeto':
-            $denunciado = (new ProjetoDAO())->get($id);
-            if ($denunciado === null || !$denunciado->isPublico()) {
+            $denunciado = (new ProjetoDAO())->buscar($id);
+            if ($denunciado === null || !$denunciado->ehPublico()) {
                 responderDenuncia(404, ['sucesso' => false, 'mensagem' => 'Projeto não encontrado.']);
             }
-            if ($denunciado->getDono()->getId() === $denunciante->getId()) {
+            if ($denunciado->pegarDono()->pegarId() === $denunciante->pegarId()) {
                 responderDenuncia(422, ['sucesso' => false, 'mensagem' => 'Não é possível denunciar seu próprio projeto.']);
             }
             break;
 
         case 'comentario':
-            $denunciado = (new ComentarioDAO())->get($id);
-            if ($denunciado === null || !$denunciado->getProjeto()->isPublico()) {
+            $denunciado = (new ComentarioDAO())->buscar($id);
+            if ($denunciado === null || !$denunciado->pegarProjeto()->ehPublico()) {
                 responderDenuncia(404, ['sucesso' => false, 'mensagem' => 'Comentário não encontrado.']);
             }
-            if ($denunciado->getDono()->getId() === $denunciante->getId()) {
+            if ($denunciado->pegarDono()->pegarId() === $denunciante->pegarId()) {
                 responderDenuncia(422, ['sucesso' => false, 'mensagem' => 'Não é possível denunciar seu próprio comentário.']);
             }
             break;
 
         case 'usuario':
-            $denunciado = (new UsuarioDAO())->get($id);
+            $denunciado = (new UsuarioDAO())->buscar($id);
             if ($denunciado === null) {
                 responderDenuncia(404, ['sucesso' => false, 'mensagem' => 'Usuário não encontrado.']);
             }
-            if ($denunciado->getId() === $denunciante->getId()) {
+            if ($denunciado->pegarId() === $denunciante->pegarId()) {
                 responderDenuncia(422, ['sucesso' => false, 'mensagem' => 'Não é possível denunciar sua própria conta.']);
             }
             break;
     }
 
-    (new DenunciaService(new DenunciaDAO()))->add(
+    (new DenunciaService(new DenunciaDAO()))->adicionar(
         new Denuncia($motivo, $denunciante, $denunciado)
     );
-    registrarAtividade('denuncia_criada', $denunciante->getId(), $tipo, $id);
+    registrarAtividade('denuncia_criada', $denunciante->pegarId(), $tipo, $id);
     responderDenuncia(201, ['sucesso' => true, 'mensagem' => 'Denúncia enviada para análise.']);
 } catch (Throwable $erro) {
     error_log($erro->getMessage());
