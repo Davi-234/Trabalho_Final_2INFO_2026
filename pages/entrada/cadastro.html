@@ -8,6 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="../../assets/css/entrada/cadastro.css">
+    <link rel="stylesheet" href="../../assets/css/utilidades/mostrar_senha.css">
     <link rel="stylesheet" href="../../assets/css/utilidades/estilo_principal.css">
     <link rel="stylesheet" href="../../assets/css/utilidades/mensagem_erro.css">
     <link rel="icon" type="image/png" href="../../assets/images/logo.png">
@@ -101,8 +102,27 @@
                                 Senha:
                             </label>
 
-                            <input type="password" class="form-control" id="validationCustom03" name="senha"
-                                placeholder="Digite a sua senha" minlength="8" required>
+                            <div class="campo-com-visualizacao-senha">
+                                <input type="password" class="form-control" id="validationCustom03" name="senha"
+                                    placeholder="Digite a sua senha" minlength="8" required>
+                                <button type="button" data-alternar-senha aria-controls="validationCustom03"
+                                    aria-label="Mostrar senha" aria-pressed="false">
+                                    <svg class="icone-senha icone-senha-mostrar" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                    <svg class="icone-senha icone-senha-ocultar" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                        <path d="M3 3l18 18"></path>
+                                        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                                        <path d="M9.9 5.1A11 11 0 0 1 12 4.9c5.5 0 9 7.1 9 7.1a14.6 14.6 0 0 1-3 3.8"></path>
+                                        <path d="M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7.1 10 7.1c1.3 0 2.4-.3 3.4-.7"></path>
+                                    </svg>
+                                </button>
+                            </div>
 
                         </div>
 
@@ -113,8 +133,27 @@
                                 Confirmar senha:
                             </label>
 
-                            <input type="password" class="form-control" id="validationCustom04"
-                                placeholder="Confirme a sua senha" required>
+                            <div class="campo-com-visualizacao-senha">
+                                <input type="password" class="form-control" id="validationCustom04"
+                                    placeholder="Confirme a sua senha" required>
+                                <button type="button" data-alternar-senha aria-controls="validationCustom04"
+                                    aria-label="Mostrar senha" aria-pressed="false">
+                                    <svg class="icone-senha icone-senha-mostrar" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                    <svg class="icone-senha icone-senha-ocultar" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                        <path d="M3 3l18 18"></path>
+                                        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                                        <path d="M9.9 5.1A11 11 0 0 1 12 4.9c5.5 0 9 7.1 9 7.1a14.6 14.6 0 0 1-3 3.8"></path>
+                                        <path d="M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7.1 10 7.1c1.3 0 2.4-.3 3.4-.7"></path>
+                                    </svg>
+                                </button>
+                            </div>
 
                             <div id="feedback_confirmacao_senha" class="invalid-feedback">
                                 As senhas não coincidem.
@@ -222,6 +261,7 @@
 
     <script src="../../assets/js/global/validação_senhas/validar_senha.js"></script>
     <script src="../../assets/js/entrada/Cadastro.js"></script>
+    <script src="../../assets/js/util/mostrar_senha.js"></script>
 
 </body>
 

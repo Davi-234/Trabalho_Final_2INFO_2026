@@ -8,6 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="../../assets/css/entrada/login.css" />
   <link rel="stylesheet" href="../../assets/css/utilidades/formularios.css">
+  <link rel="stylesheet" href="../../assets/css/utilidades/mostrar_senha.css">
   <link rel="stylesheet" href="../../assets/css/utilidades/estilo_principal.css">
   <link rel="stylesheet" href="../../assets/css/utilidades/header.css">
   <title>Login</title>
@@ -32,8 +33,25 @@
           </div>
           <div>
             <label for="validationCustom02" class="form-label">Senha</label>
-            <input type="password" class="form-control" id="validationCustom02" name="senha"
-              placeholder="Digite a sua senha" autocomplete="current-password" required>
+            <div class="campo-com-visualizacao-senha">
+              <input type="password" class="form-control" id="validationCustom02" name="senha"
+                placeholder="Digite a sua senha" autocomplete="current-password" required>
+              <button type="button" data-alternar-senha aria-controls="validationCustom02"
+                aria-label="Mostrar senha" aria-pressed="false">
+                <svg class="icone-senha icone-senha-mostrar" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="icone-senha icone-senha-ocultar" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M3 3l18 18"></path>
+                  <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                  <path d="M9.9 5.1A11 11 0 0 1 12 4.9c5.5 0 9 7.1 9 7.1a14.6 14.6 0 0 1-3 3.8"></path>
+                  <path d="M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7.1 10 7.1c1.3 0 2.4-.3 3.4-.7"></path>
+                </svg>
+              </button>
+            </div>
           </div>
           <div class="col-12 link-recuperacao-container">
             <a href="esqueci_senha.html">Esqueceu a senha?</a>
@@ -64,5 +82,6 @@
 <script src="../../assets/js/util/apagar_elemento.js"></script>
 <script src="../../assets/js/util/criar_tela_erro.js"></script>
 <script src="../../assets/js/entrada/login.js"></script>
+<script src="../../assets/js/util/mostrar_senha.js"></script>
 
 </html>
