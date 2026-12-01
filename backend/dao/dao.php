@@ -1109,7 +1109,7 @@ class ComentarioDAO
     {
         global $conn;
 
-        $stmt = $conn->prepare('SELECT * FROM comentario WHERE projeto_id = ? and comentario_pai_id = null');
+        $stmt = $conn->prepare('SELECT * FROM comentario WHERE projeto_id = ? and comentario_pai_id is NULL');
         if (!$stmt) return null;
 
         $id = $proj->getId();
@@ -1119,19 +1119,16 @@ class ComentarioDAO
             return null;
         }
 
-        $dados = $stmt->get_result()->fetch_assoc();
-        if (!$dados) return null;
-
-        if (!$proj) return null;
+        $resultado = $stmt->get_result();
 
         $comentarios = [];
-        while ($dados) {
+        while ($dados = $resultado->fetch_assoc()) {
             $comentarios[] = new Comentario(
                 (new UsuarioDAO())->get((int) $dados['usuario_id']),
-                $dados[" descricao"],
+                $dados["descricao"],
                 $proj,
                 null,
-                $dados["data"],
+                new DateTime($dados['data']),
                 $dados["id"]
             );
         }

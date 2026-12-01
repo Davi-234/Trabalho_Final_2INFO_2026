@@ -162,15 +162,16 @@ try {
       <!-- Lista de comentários -->
       <section id="lista-comentarios">
         <?php
-        $comentarios = (new ComentarioService(new ComentarioDAO()))->getTodosProjeto($obj);
-        if ($comentarios === null) echo "Ninguém comentou nada :(";
-        else foreach ($comentarios as $coment) {
-          echo "<article class=\"comentario\">" .
-            "<header><p><strong>{$coment->getDono()->getNome()}</strong></p><p>Publicado em: {$coment->getData()}</p></header>" .
-            "<section><p>{$coment->getConteudo()}</p></section>" .
-            "<footer><nav><ul><li><a href=" #">Denunciar</a></li><li><a href="#">Responder</a></li></ul></nav></footer></article>"
-          ;
-        }
+          $comentarios = (new ComentarioService(new ComentarioDAO()))->getTodosProjeto($obj);
+          if ($comentarios === null) echo "Ninguém comentou nada :(";
+          else
+            foreach ($comentarios as $coment) {
+              echo "<article class=\"comentario\">" .
+                "<header><p><strong>{$coment->getDono()->getNome()}</strong></p><p>Publicado em: {$coment->getDataPostagem()->format("d/m/Y H:i:s")}</p></header>" .
+                "<section><p>{$coment->getConteudo()}</p></section>" .
+                "<footer><nav><ul><li><a href=\"#\">Denunciar</a></li><li><a href=\"#\">Responder</a></li></ul></nav></footer></article>"
+              ;
+            }
         ?>
       </section>
 
@@ -231,12 +232,7 @@ try {
         })
       });
 
-      const resposta = await response.text();
-
-      console.log("Status HTTP:", response.status);
-      console.log("Resposta bruta do PHP:", resposta);
-
-      const data = JSON.parse(resposta);
+      const data = await response.json();
       console.log("Resposta do PHP:", data);
 
       $("#comentario").val("");

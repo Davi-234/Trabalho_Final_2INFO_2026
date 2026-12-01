@@ -32,10 +32,6 @@ class Comentario extends Denunciado
         $this->filhos = [];
     }
 
-
-    
-
-
     public function getId(): int
     {
         return $this->id;
