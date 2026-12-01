@@ -12,6 +12,9 @@ try {
     $nivel = $_GET['nivel'] ?? '';
     $nivel = is_string($nivel) ? $nivel : '';
 
+    $status = $_GET['status'] ?? '';
+    $status = is_string($status) ? $status : '';
+
     $tecnologias = $_GET['tecnologias'] ?? '';
     $tecnologias = is_string($tecnologias) ? trim(substr($tecnologias, 0, 200)) : '';
 
@@ -23,7 +26,7 @@ try {
     $inverter = ($_GET['inverter'] ?? '') === '1';
 
     $projetoService = new ProjetoService(new ProjetoDAO());
-    $resultado = $projetoService->listarPublicos($busca, $nivel, $tecnologias, $pagina, $ordenar, $inverter);
+    $resultado = $projetoService->listarPublicos($busca, $nivel, $status, $tecnologias, $pagina, $ordenar, $inverter);
 
     // O service/DAO já entrega os dados no formato consumido pela tela de busca.
     echo json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

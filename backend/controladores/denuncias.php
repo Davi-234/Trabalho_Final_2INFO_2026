@@ -1,14 +1,11 @@
 <?php
 require_once __DIR__ . '/../seguranca/sessao.php';
 require_once __DIR__ . '/../servicos/service.php';
-
-header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../utilidades/util.php';
 
 function responderDenuncia(int $status, array $dados): never
 {
-    http_response_code($status);
-    echo json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-    exit;
+    responderJson($status, $dados);
 }
 
 iniciarSessaoSegura();
@@ -89,6 +86,7 @@ try {
     (new DenunciaService(new DenunciaDAO()))->add(
         new Denuncia($motivo, $denunciante, $denunciado)
     );
+    registrarAtividade('denuncia_criada', $denunciante->getId(), $tipo, $id);
     responderDenuncia(201, ['sucesso' => true, 'mensagem' => 'Denúncia enviada para análise.']);
 } catch (Throwable $erro) {
     error_log($erro->getMessage());

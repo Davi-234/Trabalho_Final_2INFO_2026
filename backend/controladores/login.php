@@ -1,17 +1,12 @@
 <?php
 require_once __DIR__ . '/../seguranca/sessao.php';
+require_once __DIR__ . '/../utilidades/util.php';
 iniciarSessaoSegura();
-header('Content-Type: application/json; charset=utf-8');
 
 function responderLogin(int $status, bool $sucesso, string $mensagem): void
 {
-    http_response_code($status);
-    echo json_encode(
-        ['sucesso' => $sucesso, 'mensagem' => $mensagem],
-        JSON_UNESCAPED_UNICODE
-    );
-    exit;
-}   
+    responderMensagem($status, $mensagem, $sucesso);
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     responderLogin(405, false, 'Método não permitido.');
@@ -38,8 +33,11 @@ try {
     $_SESSION['usuario_nome'] = $usuario->getNome();
     $_SESSION['usuario_tipo'] = $usuario->getTipo()->value;
 
+    registrarAtividade('login', $usuario->getId());
     responderLogin(200, true, 'Login realizado com sucesso.');
     
+} catch (DomainException $erro) {
+    responderLogin(403, false, $erro->getMessage());
 } catch (Throwable $erro) {
     error_log($erro->getMessage());
     responderLogin(500, false, 'Não foi possível concluir o login. Tente novamente.');

@@ -2,14 +2,11 @@
 require_once __DIR__ . '/../seguranca/sessao.php';
 require_once __DIR__ . '/../dao/dao.php';
 require_once __DIR__ . '/../servicos/service.php';
-
-header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../utilidades/util.php';
 
 function responderGerenciamentoComentario(int $status, array $dados): never
 {
-    http_response_code($status);
-    echo json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-    exit;
+    responderJson($status, $dados);
 }
 
 iniciarSessaoSegura();
@@ -51,6 +48,12 @@ try {
         $comentario->setConteudo($dados['conteudo']);
         $service->updateDoUsuario($id, $_SESSION['usuario_id'], $comentario);
     }
+    registrarAtividade(
+        $acao === 'excluir' ? 'comentario_excluido' : 'comentario_editado',
+        $_SESSION['usuario_id'],
+        'comentario',
+        $id
+    );
     responderGerenciamentoComentario(200, ['sucesso' => true, 'mensagem' => 'Operação concluída.']);
 } catch (JsonException) {
     responderGerenciamentoComentario(400, ['sucesso' => false, 'mensagem' => 'Os dados enviados são inválidos.']);

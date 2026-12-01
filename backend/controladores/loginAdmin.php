@@ -1,16 +1,11 @@
 <?php
+require_once __DIR__ . '/../utilidades/util.php';
 require_once __DIR__ . '/../seguranca/sessao.php';
 iniciarSessaoSegura();
-header('Content-Type: application/json; charset=utf-8');
 
 function responderLoginAdmin(int $status, bool $sucesso, string $mensagem): void
 {
-    http_response_code($status);
-    echo json_encode(
-        ['sucesso' => $sucesso, 'mensagem' => $mensagem],
-        JSON_UNESCAPED_UNICODE
-    );
-    exit;
+    responderMensagem($status, $mensagem, $sucesso);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

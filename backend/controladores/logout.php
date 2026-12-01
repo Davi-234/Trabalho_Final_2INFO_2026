@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../seguranca/sessao.php';
+require_once __DIR__ . '/../utilidades/util.php';
 iniciarSessaoSegura();
 
 if (
@@ -11,6 +12,10 @@ if (
 }
 
 $eraAdministrador = ($_SESSION['usuario_tipo'] ?? null) === 'adm';
+$usuarioId = isset($_SESSION['usuario_id']) && is_int($_SESSION['usuario_id'])
+    ? $_SESSION['usuario_id']
+    : null;
+registrarAtividade('logout', $usuarioId);
 $_SESSION = [];
 
 if (ini_get('session.use_cookies')) {

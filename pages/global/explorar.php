@@ -140,14 +140,17 @@
                 </select>
 
 
-                <!-- Tipo -->
+                <!-- Status -->
 
-                <label for="tipo">
-                  Tipo de Projeto
+                <label for="status">
+                  Status do projeto
                 </label>
 
-                <select id="tipo" name="tipo" disabled>
-                  <option value="">Não cadastrado</option>
+                <select id="status" name="status">
+                  <option value="">Todos</option>
+                  <option value="em_desenvolvimento">Em desenvolvimento</option>
+                  <option value="completo">Concluído</option>
+                  <option value="pausado">Pausado</option>
                 </select>
 
 

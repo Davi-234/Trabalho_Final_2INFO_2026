@@ -1,13 +1,10 @@
 <?php
 require_once __DIR__ . '/../seguranca/sessao.php';
-
-header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../utilidades/util.php';
 
 function responderComentario(int $status, array $dados): never
 {
-    http_response_code($status);
-    echo json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-    exit;
+    responderJson($status, $dados);
 }
 
 iniciarSessaoSegura();
@@ -69,6 +66,7 @@ try {
     $comentario = new Comentario($usuario, $conteudo, $projeto);
     (new ComentarioService(new ComentarioDAO()))->add($comentario);
 
+    registrarAtividade('comentario_publicado', $_SESSION['usuario_id'], 'projeto', $idProjeto);
     responderComentario(201, ['sucesso' => true, 'mensagem' => 'Comentário publicado.']);
 } catch (InvalidArgumentException $erro) {
     responderComentario(422, ['sucesso' => false, 'mensagem' => $erro->getMessage()]);

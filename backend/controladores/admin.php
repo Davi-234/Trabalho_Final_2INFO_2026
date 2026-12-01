@@ -1,13 +1,11 @@
 <?php
 require_once __DIR__ . '/../seguranca/sessao.php';
+require_once __DIR__ . '/../utilidades/util.php';
 iniciarSessaoSegura();
-header('Content-Type: application/json; charset=utf-8');
 
 function responderAdmin(int $status, array $dados): void
 {
-    http_response_code($status);
-    echo json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-    exit;
+    responderJson($status, $dados);
 }
 
 if (!isset($_SESSION['usuario_id']) || !is_int($_SESSION['usuario_id'])) {
@@ -71,6 +69,7 @@ try {
     if (!$atualizada) {
         responderAdmin(404, ['erro' => 'A denúncia já foi analisada ou não existe.']);
     }
+    registrarAtividade('denuncia_analisada', $usuario->getId(), 'denuncia', $id);
     responderAdmin(200, ['sucesso' => true, 'mensagem' => 'Denúncia analisada.']);
 } catch (Throwable $erro) {
     error_log($erro->getMessage());

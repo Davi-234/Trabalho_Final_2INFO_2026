@@ -2,14 +2,11 @@
 require_once __DIR__ . '/../seguranca/sessao.php';
 require_once __DIR__ . '/../dao/dao.php';
 require_once __DIR__ . '/../servicos/service.php';
-
-header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../utilidades/util.php';
 
 function responderAvaliacao(int $status, array $dados): never
 {
-    http_response_code($status);
-    echo json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-    exit;
+    responderJson($status, $dados);
 }
 
 iniciarSessaoSegura();
@@ -46,6 +43,7 @@ try {
 
     $avaliacao = new Avaliacao($nota, $projeto, $usuario);
     (new AvaliacaoService(new AvaliacaoDAO()))->salvar($avaliacao);
+    registrarAtividade('projeto_avaliado', $_SESSION['usuario_id'], 'projeto', $projetoId);
     responderAvaliacao(200, ['sucesso' => true, 'mensagem' => 'Avaliação salva.']);
 } catch (JsonException) {
     responderAvaliacao(400, ['sucesso' => false, 'mensagem' => 'Os dados enviados são inválidos.']);

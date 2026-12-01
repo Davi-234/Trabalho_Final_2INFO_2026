@@ -40,7 +40,7 @@ try {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Projeto <?php echo $obj->getTitulo(); ?></title>
+  <title>Projeto <?= htmlspecialchars($obj->getTitulo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
   <link rel="stylesheet" href="../../assets/css/global/projeto_global.css" />
   <link rel="stylesheet" href="../../assets/css/utilidades/tela_modal.css">
   <link rel="stylesheet" href="../../assets/css/utilidades/estilo_principal.css">
@@ -80,10 +80,13 @@ try {
     <!-- Projeto -->
     <section id="projeto" style="min-width: 30%;">
       <header>
-        <h2><?php echo $obj->getTitulo(); ?></h2>
+        <h2><?= htmlspecialchars($obj->getTitulo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h2>
         <p>Por:
           <?php
-          echo "<a href=\"perfil_usuario_visivel.php?id={$obj->getDono()->getId()}\" id=\"nome_dono_projeto\">" . $obj->getDono()->getNome() . "\n</a>";
+          echo '<a href="perfil_usuario_visivel.php?id=' . (int) $obj->getDono()->getId()
+            . '" id="nome_dono_projeto">'
+            . htmlspecialchars($obj->getDono()->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '</a>';
           ?>
         </p>
         <?php if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_id'] !== $obj->getDono()->getId()): ?>
@@ -97,7 +100,7 @@ try {
         <h3>Descrição:</h3>
         <p>
           <?php
-          echo $obj->getDescricao();
+          echo nl2br(htmlspecialchars($obj->getDescricao(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
           ?>
         </p>
       </section>
@@ -108,7 +111,7 @@ try {
           <?php
           $tecnol = $obj->getTecnologias();
           foreach ($tecnol as $t) {
-            echo "<li>{$t->getNome()}</li>";
+            echo '<li>' . htmlspecialchars($t->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</li>';
           }
           ?>
         </ul>
@@ -116,7 +119,7 @@ try {
 
       <section id="repositorio">
         <h3>Repositório:</h3>
-        <?php echo "<p><a href=\"{$obj->getLinkRepositorio()}\">Acessar projeto</a></p>"; ?>
+        <p><a href="<?= htmlspecialchars($obj->getLinkRepositorio(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Acessar projeto</a></p>
       </section>
 
       <!-- Interações -->

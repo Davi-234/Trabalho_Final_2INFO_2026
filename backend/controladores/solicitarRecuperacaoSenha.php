@@ -1,11 +1,9 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../utilidades/util.php';
 
 function responderSolicitacaoRecuperacao(int $status, string $mensagem): void
 {
-	http_response_code($status);
-	echo json_encode(['sucesso' => $status < 400, 'mensagem' => $mensagem], JSON_UNESCAPED_UNICODE);
-	exit;
+	responderMensagem($status, $mensagem);
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

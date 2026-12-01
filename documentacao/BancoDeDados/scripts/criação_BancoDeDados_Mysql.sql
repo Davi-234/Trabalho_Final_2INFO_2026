@@ -27,10 +27,14 @@ CREATE TABLE IF NOT EXISTS `dev_share`.`usuario` (
   `perfil_lattes` VARCHAR(300) NULL,
   `tipo` ENUM('adm', 'comum') NOT NULL,
   `foto_perfil` VARCHAR(300) NULL DEFAULT NULL,
+  `email_confirmado` TINYINT(1) NOT NULL DEFAULT 1,
+  `token_confirmacao_hash` CHAR(64) NULL,
+  `token_confirmacao_expira_em` DATETIME NULL,
   PRIMARY KEY (`id`),
   UNIQUE INDEX `email_unique` (`email` ASC) VISIBLE,
   UNIQUE INDEX `link_github_unique` (`link_github` ASC) VISIBLE,
-  UNIQUE INDEX `link_linkedin_unique` (`link_linkedin` ASC) VISIBLE)
+  UNIQUE INDEX `link_linkedin_unique` (`link_linkedin` ASC) VISIBLE,
+  UNIQUE INDEX `token_confirmacao_hash_unique` (`token_confirmacao_hash` ASC) VISIBLE)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb3;
 
@@ -50,7 +54,6 @@ CREATE TABLE IF NOT EXISTS `dev_share`.`recuperacao_senha` (
     ON UPDATE CASCADE)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb3;
-
 
 -- -----------------------------------------------------
 -- Table `dev_share`.`projeto`

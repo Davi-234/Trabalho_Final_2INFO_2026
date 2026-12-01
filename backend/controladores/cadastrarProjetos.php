@@ -2,14 +2,11 @@
 require_once __DIR__ . '/../seguranca/sessao.php';
 require_once __DIR__ . '/../dao/dao.php';
 require_once __DIR__ . '/../servicos/service.php';
-
-header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../utilidades/util.php';
 
 function responderProjeto(int $status, array $dados): never
 {
-	http_response_code($status);
-	echo json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-	exit;
+	responderJson($status, $dados);
 }
 
 function limparImagemProjeto(?string $imagem): void
@@ -86,6 +83,7 @@ try {
 		if (!$projetoService->removeDoUsuario($id, $usuarioId)) {
 			responderProjeto(404, ['sucesso' => false, 'mensagem' => 'Projeto não encontrado ou não pertence à sua conta.']);
 		}
+		registrarAtividade('projeto_excluido', $usuarioId, 'projeto', $id);
 		limparImagemProjeto($projetoRemovido->getImagemProjeto());
 		responderProjeto(200, ['sucesso' => true, 'mensagem' => 'Projeto excluído.']);
 	}
@@ -191,11 +189,13 @@ try {
 
 	if ($acao === 'criar') {
 		$projetoService->add($projeto);
+		registrarAtividade('projeto_criado', $usuarioId, 'projeto');
 		responderProjeto(201, ['sucesso' => true, 'mensagem' => 'Projeto criado.']);
 	}
 
 	// Passa o usuário da sessão para que service e DAO confirmem a propriedade.
 	$projetoService->updateDoUsuario($id, $usuarioId, $projeto);
+	registrarAtividade('projeto_editado', $usuarioId, 'projeto', $id);
 	if ($imagemAnterior !== $imagem) {
 		limparImagemProjeto($imagemAnterior);
 	}
