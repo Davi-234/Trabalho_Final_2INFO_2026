@@ -3,11 +3,12 @@
 require_once __DIR__ . '/../modelos/model.php';
 require_once __DIR__ . '/../configuracao/conexao.php';
 
-    /**
-     * Cadastra um usuário, armazenando a senha como hash.
-     * Retorna false se não for possível preparar ou executar o INSERT.
-     */
-class UsuarioDAO {
+/**
+ * Cadastra um usuário, armazenando a senha como hash.
+ * Retorna false se não for possível preparar ou executar o INSERT.
+ */
+class UsuarioDAO
+{
     public function add(Usuario $usuario): bool
     {
         global $conn;
@@ -508,17 +509,19 @@ class ProjetoDAO
      * Busca o projeto pelo link apenas se ele estiver público.
      * Retorna o objeto completo ou null se não existir/não estiver visível.
      */
-    public function getPublico(string $linkRepositorio): ?Projeto
+    public function getPublico(int|string $identificador): ?Projeto
     {
         global $conn;
+        $sql = (is_string($identificador)) ? 'SELECT id FROM projeto WHERE link_repositorio = ? AND visibilidade = 1' :
+            'SELECT id FROM projeto WHERE id = ? AND visibilidade = 1';
 
         $stmt = $conn->prepare(
-            'SELECT id FROM projeto WHERE link_repositorio = ? AND visibilidade = 1'
+            $sql
         );
         if (!$stmt) {
             throw new RuntimeException('Não foi possível buscar o projeto.');
         }
-        $stmt->bind_param('s', $linkRepositorio);
+        $stmt->bind_param('s', $identificador);
         if (!$stmt->execute()) {
             $stmt->close();
             throw new RuntimeException('Não foi possível buscar o projeto.');
@@ -946,7 +949,7 @@ class ProjetoDAO
 
                 $stmt = $conn->prepare(
                     'UPDATE projeto SET ' . implode(', ', $sets) .
-                    " WHERE $colunaId = ?$condicaoUsuario"
+                        " WHERE $colunaId = ?$condicaoUsuario"
                 );
 
                 if (!$stmt) {
@@ -958,8 +961,10 @@ class ProjetoDAO
                     $bind[] = &$valor;
                 }
 
-                if (!call_user_func_array([$stmt, 'bind_param'], $bind)
-                    || !$stmt->execute()) {
+                if (
+                    !call_user_func_array([$stmt, 'bind_param'], $bind)
+                    || !$stmt->execute()
+                ) {
                     throw new RuntimeException($stmt->error);
                 }
 
@@ -1000,7 +1005,11 @@ class ProjetoDAO
                 $stmt->close();
 
                 if (!$this->salvarRelacionamentos(
-                    $projetoId, $tags, 'tag', 'projeto_tag', 'tag_id'
+                    $projetoId,
+                    $tags,
+                    'tag',
+                    'projeto_tag',
+                    'tag_id'
                 )) {
                     throw new RuntimeException('Falha ao atualizar tags.');
                 }
@@ -1056,13 +1065,15 @@ class ProjetoDAO
     }
 }
 
-    /**
-     * Insere um comentário com autor, projeto e, se existir, comentário pai.
-     * Retorna se o INSERT foi executado.
-     */
+/**
+ * Insere um comentário com autor, projeto e, se existir, comentário pai.
+ * Retorna se o INSERT foi executado.
+ */
 
-class ComentarioDAO {
-    public function add(Comentario $comentario): bool
+class ComentarioDAO
+{
+
+    public function add(?Comentario $comentario, string $conteudo = null, DateTime $data = null, int $usuario_id = null, int $projeto_id = null, int $comentario_pai_id = null): bool
     {
         global $conn;
 
@@ -1074,26 +1085,61 @@ class ComentarioDAO {
 
         if (!$stmt) return false;
 
-        $conteudo = $comentario->getConteudo();
-        $data = $comentario->getDataPostagem()->format('Y-m-d H:i:s');
-        $usuarioId = $comentario->getDono()->getId();
-        $projetoId = $comentario->getProjeto()->getId();
-        $pai = $comentario->getPai();
-        $paiId = $pai ? $pai->getId() : null;
+        if ($comentario !== null) {
+            $conteudo = $comentario->getConteudo();
+            $data = $comentario->getDataPostagem()->format('Y-m-d H:i:s');
+            $usuario_id = $comentario->getDono()->getId();
+            $projeto_id = $comentario->getProjeto()->getId();
+            $pai = $comentario->getPai();
+            $comentario_pai_id = $pai ? $pai->getId() : null;
+        }
 
         $stmt->bind_param(
             'ssiii',
             $conteudo,
             $data,
-            $usuarioId,
-            $projetoId,
-            $paiId
+            $usuario_id,
+            $projeto_id,
+            $comentario_pai_id
         );
 
         $ok = $stmt->execute();
         $stmt->close();
 
         return $ok;
+    }
+
+    public function getTodosProjeto(Projeto $proj): ?array
+    {
+        global $conn;
+
+        $stmt = $conn->prepare('SELECT * FROM comentario WHERE projeto_id = ? and comentario_pai_id == null');
+        if (!$stmt) return null;
+
+        $stmt->bind_param('i', $proj->getId());
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return null;
+        }
+
+        $dados = $stmt->get_result()->fetch_assoc();
+        if (!$dados) return null;
+
+        if (!$proj) return null;
+
+        $comentarios = [];
+        while ($dados) {
+            $comentarios[] = new Comentario(
+                (new UsuarioDAO())->get((int) $dados['usuario_id']),
+                $dados[" descricao"],
+                $proj,
+                null,
+                $dados["data"],
+                $dados["id"]
+            );
+        }
+
+        return $comentarios;
     }
 
     /**
@@ -1221,11 +1267,12 @@ class ComentarioDAO {
         $stmt->close();
     }
 }
-    /**
-     * Insere uma denúncia e identifica se o alvo é projeto, usuário ou comentário.
-     * Preenche a coluna de relacionamento correspondente ao tipo do alvo.
-     */
-class DenunciaDAO {
+/**
+ * Insere uma denúncia e identifica se o alvo é projeto, usuário ou comentário.
+ * Preenche a coluna de relacionamento correspondente ao tipo do alvo.
+ */
+class DenunciaDAO
+{
     private function consultarPainelAdmin(?int $id, ?string $tipo): array
     {
         global $conn;
@@ -1642,17 +1689,49 @@ class DenunciaDAO {
     }
 }
 
-    /**
-     * Insere uma avaliação ligada a um projeto e a um usuário.
-     */
-class AvaliacaoDAO {
+class AvaliacaoDAO
+{
+    public function getTodasProjeto(int $identificador_proj): ?array
+    {
+        global $conn;
+
+        $sql = "SELECT id FROM avaliacao WHERE projeto_id = ?";
+
+        $stmt = $conn->prepare($sql);
+
+        if (!$stmt) return null;
+
+        $stmt->bind_param('i', $identificador_proj);
+
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return null;
+        }
+
+        $resultado = $stmt->get_result();
+        $avaliacoes = [];
+
+        while ($dados = $resultado->fetch_assoc()) {
+            $avaliacao = $this->get((int) $dados['id']);
+
+            if ($avaliacao !== null) {
+                $avaliacoes[] = $avaliacao;
+            }
+        }
+
+        $stmt->close();
+
+        return $avaliacoes;
+    }
+
     public function add(Avaliacao $avaliacao): bool
     {
         global $conn;
 
         $stmt = $conn->prepare(
-            'INSERT INTO avaliacao (nota, data_criacao, projeto_id, usuario_id)
-             VALUES (?, ?, ?, ?)'
+            'INSERT INTO avaliacao
+             (nota, data_criacao, projeto_id, usuario_id, curtiu)
+             VALUES (?, ?, ?, ?, ?, ?)'
         );
 
         if (!$stmt) return false;
@@ -1661,8 +1740,17 @@ class AvaliacaoDAO {
         $data = $avaliacao->getDataCriacao()->format('Y-m-d H:i:s');
         $projetoId = $avaliacao->getProjeto()->getId();
         $usuarioId = $avaliacao->getUsuario()->getId();
+        $curtiu = $avaliacao->getCurtida();
 
-        $stmt->bind_param('isii', $nota, $data, $projetoId, $usuarioId);
+        $stmt->bind_param(
+            'isiiii',
+            $nota,
+            $data,
+            $projetoId,
+            $usuarioId,
+            $curtiu
+        );
+
         $ok = $stmt->execute();
         $stmt->close();
 
@@ -1677,9 +1765,11 @@ class AvaliacaoDAO {
         global $conn;
 
         $stmt = $conn->prepare('SELECT * FROM avaliacao WHERE id = ?');
+
         if (!$stmt) return null;
 
         $stmt->bind_param('i', $id);
+
         if (!$stmt->execute()) {
             $stmt->close();
             return null;
@@ -1700,25 +1790,36 @@ class AvaliacaoDAO {
             $projeto,
             $usuario,
             new DateTime($dados['data_criacao']),
-            (int) $dados['id']
+            (int) $dados['id'],
+            (bool) $dados['curtiu']
         );
     }
 
     /**
-     * Atualiza a nota da avaliação identificada pelo ID.
+     * Atualiza a nota, o favorito e a curtida da avaliação.
      */
     public function update(int $id, Avaliacao $avaliacao): bool
     {
         global $conn;
 
         $stmt = $conn->prepare(
-            'UPDATE avaliacao SET nota = ? WHERE id = ?'
+            'UPDATE avaliacao
+             SET nota = ?,  = ?, curtiu = ?
+             WHERE id = ?'
         );
 
         if (!$stmt) return false;
 
         $nota = $avaliacao->getNota();
-        $stmt->bind_param('ii', $nota, $id);
+        $curtiu = $avaliacao->getCurtida();
+
+        $stmt->bind_param(
+            'iiii',
+            $nota,
+            $curtiu,
+            $id
+        );
+
         $ok = $stmt->execute();
         $stmt->close();
 
@@ -1726,7 +1827,7 @@ class AvaliacaoDAO {
     }
 
     /**
-     * Exclui uma avaliação pelo ID, aceitando string por compatibilidade.
+     * Exclui uma avaliação pelo ID.
      */
     public function remove(int|string $identificador): void
     {

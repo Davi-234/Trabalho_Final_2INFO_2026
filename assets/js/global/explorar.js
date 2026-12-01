@@ -65,7 +65,7 @@ function renderizarProjetos(projetos) {
         const titulo = document.createElement('h3');
         const link = document.createElement('a');
         link.className = 'titulo';
-        link.href = `projeto.html?id=${encodeURIComponent(projeto.id)}`;
+        link.href = `projeto.php?id=${encodeURIComponent(projeto.id)}`;
         link.textContent = projeto.nome;
         titulo.append(link);
         cabecalho.append(titulo);

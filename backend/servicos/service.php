@@ -331,7 +331,7 @@ class ProjetoService
      * Busca por link apenas projetos públicos.
      * Retorna null para link vazio, longo demais ou sem projeto público correspondente.
      */
-    public function get(string $linkRepositorio): ?Projeto
+    public function get(string|int $linkRepositorio): ?Projeto
     {
         // A busca por link é pública; projetos privados não são retornados aqui.
         if ($linkRepositorio === '' || strlen($linkRepositorio) > 255) {
@@ -483,12 +483,19 @@ class ComentarioService
         $this->comentarioDAO = $comentarioDAO;
     }
 
-    public function add(Comentario $comentario): void
+    public function add(?Comentario $comentario, string $conteudo = null, DateTime $data = null, int $usuario_id = null, int $projeto_id = null, int $comentario_pai_id = null): void
     {
         if (!$comentario->getConteudo()) return;
-        if (!($this->comentarioDAO->add($comentario))) {
+        if (!($this->comentarioDAO->add($comentario, $conteudo, $data, $usuario_id, $projeto_id, $comentario_pai_id))) {
             throw new RuntimeException('Não foi possível adicionar o comentário.');
         }
+    }
+
+    public function getTodosProjeto(Projeto $proj): ?array
+    {
+        if ((new ProjetoService(new ProjetoDAO()))->get($proj->getId()) == null) return null;
+        if ($proj->getId() <= 0) return null;
+        return $this->comentarioDAO->get($proj->getId());
     }
 
     public function get(int $id): ?Comentario
@@ -588,6 +595,14 @@ class AvaliacaoService {
     public function remove(Avaliacao $avaliacao): void
     {
         $this->avaliacaoDAO->remove($avaliacao->getId());
+    }
+
+    public function getTodasProjeto(int $identificador_proj): ?array
+    {
+        $avaliacoes = $this->avaliacaoDAO->getTodasProjeto($identificador_proj);
+        if ($identificador_proj <= 0) throw new RuntimeException("ID inválido");
+        if ($avaliacoes==null) throw new RuntimeException("Não foi possível encontrar as avaliações");
+        return $avaliacoes;
     }
 }
 ?>

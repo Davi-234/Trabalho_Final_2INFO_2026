@@ -23,7 +23,6 @@ class Projeto extends Denunciado
     private StatusProjeto $status;
     private NivelProjeto $nivel;
 
-
     public function __construct(
         string $titulo,
         string $descricao,
@@ -54,10 +53,6 @@ class Projeto extends Denunciado
         $this->tecnologias = $tecnologias;
         $this->tags = $tags;
     }
-
-
-    
-
 
     public function getId(): int
     {

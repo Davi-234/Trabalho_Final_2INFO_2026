@@ -51,5 +51,5 @@ try {
 	Cadastro(422, false, $erro->getMessage());
 } catch (Throwable $erro) {
 	error_log($erro->getMessage());
-	Cadastro(500, false, 'Não foi possível concluir o cadastro. Tente novamente.');
+	Cadastro(500, false, $erro);
 }

@@ -65,7 +65,7 @@ if (is_string($fotoPerfil) && preg_match('/\Aassets\/images\/perfil_[a-f0-9]{32}
     <!-- Navegação principal -->
     <nav>
       <ul>
-        <li><a href="../global/explorar.html">Explorar Projetos</a></li>
+        <li><a href="../global/explorar.php">Explorar Projetos</a></li>
         <li>
           <form id="logout-form" action="../../backend/controladores/logout.php" method="post">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">

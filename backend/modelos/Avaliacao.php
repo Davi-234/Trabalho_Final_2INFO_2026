@@ -10,25 +10,23 @@ class Avaliacao
     private DateTime $data_criacao;
     private Projeto $projeto;
     private Usuario $usuario;
-
+    private bool $curtiu = false;
 
     public function __construct(
         int $nota,
         Projeto $projeto,
         Usuario $usuario,
         ?DateTime $data_criacao = null,
-        ?int $id = null
+        ?int $id = null,
+        bool $curtiu = false
     ) {
         $this->id = $id;
         $this->setNota($nota);
         $this->projeto = $projeto;
         $this->usuario = $usuario;
         $this->data_criacao = $data_criacao ?? new DateTime();
+        $this->curtiu = $curtiu;
     }
-
-
-    
-
 
     public function getId(): int
     {
@@ -87,5 +85,21 @@ class Avaliacao
     public function getUsuario(): Usuario
     {
         return $this->usuario;
+    }
+
+    public function curtir(): void
+    {
+        $this->curtiu = true;
+    }
+
+
+    public function tirarCurtida(): void
+    {
+        $this->curtiu = false;
+    }
+
+    public function getCurtida(): bool
+    {
+        return $this->curtiu;
     }
 }
