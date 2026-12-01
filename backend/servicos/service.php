@@ -349,6 +349,12 @@ class ProjetoService
         return $this->projetoDAO->listarDoUsuario($usuarioId);
     }
 
+    public function listarPublicosDoUsuario(int $usuarioId): array
+    {
+        $this->validarId($usuarioId, 'Conta');
+        return $this->projetoDAO->listarPublicosDoUsuario($usuarioId);
+    }
+
     /**
      * Busca um projeto somente se projeto e usuário forem os IDs informados.
      * Retorna null se não existir ou não pertencer à conta.
@@ -486,7 +492,7 @@ class ComentarioService
 
     public function count_projeto(int $projeto_id)
     {
-        return $this->count_projeto($projeto_id);
+        return $this->comentarioDAO->count_projeto($projeto_id);
     }
 
     public function add(?Comentario $comentario, string $conteudo = null, DateTime $data = null, int $usuario_id = null, int $projeto_id = null, int $comentario_pai_id = null): void
@@ -629,5 +635,15 @@ class AvaliacaoService
         if ($identificador_proj <= 0) throw new RuntimeException("ID inválido");
         if ($avaliacoes == null) throw new RuntimeException("Não foi possível encontrar as avaliações");
         return $avaliacoes;
+    }
+
+    public function qt_curtidas_projeto(int $identificador_proj): int
+    {
+        return $this->avaliacaoDAO->qt_curtidas_projeto($identificador_proj);
+    }
+
+    public function getMedia_projeto(int $identificador_proj): int
+    {
+        return $this->avaliacaoDAO->getMedia_projeto($identificador_proj);
     }
 }

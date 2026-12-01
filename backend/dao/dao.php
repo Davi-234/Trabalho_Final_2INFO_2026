@@ -501,6 +501,39 @@ class ProjetoDAO
         return $projetos;
     }
 
+    public function listarPublicosDoUsuario(int $usuarioId): array
+    {
+        global $conn;
+
+        $stmt = $conn->prepare(
+            'SELECT id, nome, descricao, views
+             FROM projeto
+             WHERE usuario_id = ? and visibilidade = TRUE
+             ORDER BY data_criacao DESC, id DESC'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('Não foi possível preparar a listagem dos projetos.');
+        }
+        $stmt->bind_param('i', $usuarioId);
+        if (!$stmt->execute()) {
+            $stmt->close();
+            throw new RuntimeException('Não foi possível carregar os projetos da conta.');
+        }
+
+        $projetos = [];
+        $resultado = $stmt->get_result();
+        while ($linha = $resultado->fetch_assoc()) {
+            $projetos[] = [
+                'id' => (int) $linha['id'],
+                'nome' => $linha['nome'],
+                'descricao' => $linha['descricao'],
+                'views' => (int) $linha['views'],
+            ];
+        }
+        $stmt->close();
+        return $projetos;
+    }
+
     /**
      * Busca o projeto pelo link apenas se ele estiver público.
      * Retorna o objeto completo ou null se não existir/não estiver visível.
@@ -1072,7 +1105,7 @@ class ComentarioDAO
     {
         global $conn;
 
-        $stmt = $conn->prepare('SELECT count(id) FROM comentario WHERE projeto_id = ? and comentario_pai_id is NULL');
+        $stmt = $conn->prepare('SELECT count(id) as total FROM comentario WHERE projeto_id = ? and comentario_pai_id is NULL');
         if (!$stmt) return null;
 
         $stmt->bind_param('i', $projeto_id);
@@ -1608,5 +1641,57 @@ class AvaliacaoDAO
         $stmt->bind_param('i', $id);
         $stmt->execute();
         $stmt->close();
+    }
+
+    public function qt_curtidas_projeto(int $identificador_proj): int
+    {
+        global $conn;
+
+        $id = (int) $identificador_proj;
+        $stmt = $conn->prepare('SELECT count(id) as qt_curtida FROM avaliacao WHERE projeto_id = ? AND curtiu = TRUE');
+
+        if (!$stmt) throw new PDOException("STMT deu erro!");
+
+        $stmt->bind_param('i', $id);
+
+        if (!$stmt->execute()) {
+            $stmt->close();
+            throw new PDOException("A execusão da consulta deu errado!");
+        }
+
+        $resultado = $stmt->get_result();
+
+        if (!$resultado) throw new Exception("Nenhum dado retornado");
+
+        $linha = $resultado->fetch_row();
+        $stmt->close();
+
+        return $linha[0];
+    }
+
+    public function getMedia_projeto(int $identificador_proj): int
+    {
+        global $conn;
+
+        $id = (int) $identificador_proj;
+        $stmt = $conn->prepare('SELECT COALESCE(ROUND(SUM(nota) / NULLIF(COUNT(id), 0), 1), 0) AS media FROM avaliacao WHERE projeto_id = ?');
+
+        if (!$stmt) throw new PDOException("STMT deu erro!");
+
+        $stmt->bind_param('i', $id);
+
+        if (!$stmt->execute()) {
+            $stmt->close();
+            throw new PDOException("A execusão da consulta deu errado!");
+        }
+
+        $resultado = $stmt->get_result();
+
+        if (!$resultado) throw new Exception("Nenhum dado retornado");
+
+        $linha = $resultado->fetch_row();
+        $stmt->close();
+
+        return (int) $linha[0];
     }
 }

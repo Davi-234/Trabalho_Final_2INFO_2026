@@ -5,8 +5,42 @@ require_once __DIR__ . "\..\..\backend\dao\dao.php";
 require_once __DIR__ . "\..\..\backend\servicos\service.php";
 $csrfToken = obterTokenCsrf();
 $obj = (new UsuarioService(new UsuarioDAO()))->get(intval($_GET["id"]));
-$projs = (new ProjetoService((new ProjetoDAO())))->listarDoUsuario(intval($_GET["id"]));
-$count = (new ComentarioService(new ComentarioDAO()))->count_projeto(intval($_GET['id'])); 
+$projs = (new ProjetoService((new ProjetoDAO())))->listarPublicosDoUsuario(intval($_GET["id"]));
+
+if (!$obj) {
+    header("Location: ../../404.html");
+    exit;
+}
+
+$projetos = "";
+$vies_t = 0;
+$curtidas_t = 0;
+foreach ($projs as $proj) {
+    $vies_t += $proj['views'];
+
+    $qt_coment = (new ComentarioService((new ComentarioDAO())))->count_projeto(intval($proj['id']));
+
+    $qt_curtida = (new AvaliacaoService((new AvaliacaoDAO())))->qt_curtidas_projeto(intval($proj['id']));
+    $curtidas_t += $qt_curtida;
+
+    $media = (new AvaliacaoService((new AvaliacaoDAO())))->getMedia_projeto(intval($proj['id']));
+    $avaliacao = "";
+
+    for ($i = 5; $i > 0; $i--) {
+        $avaliacao .= "<li class=\"estrela-moderna ";
+        if ($media <= 0) $avaliacao .= "desativada";
+        $avaliacao .= "\"></li>";
+
+        $media--;
+    }
+
+    $projetos .=
+        "<article class=\"projeto\">" .
+        "<header><h3><a href=\"projeto.php?id={$proj['id']}\" class=\"titulo\">{$proj['nome']}</a></h3></header>" .
+        "<section><p class=\"descricao\">{$proj['descricao']}</p></section>" .
+        "<footer><ul><li class=\"Curtidas\">Curtidas: {$qt_curtida}</li><li class=\"viws\">Visualizações: {$proj['views']}</li><li class=\"avaliacao\">" .
+        "<ul style=\"gap:1px;\"><li>Avaliação: {$avaliacao}</li></ul></li><li class=\"comentarios\">Comentários: {$qt_coment}</li></ul></footer></article>";
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -88,49 +122,23 @@ $count = (new ComentarioService(new ComentarioDAO()))->count_projeto(intval($_GE
                     <dl id="dados_totais_projetos">
                         <dt>
                             <label for="link_git">Projetos:</label>
-                            <input type="text" id="link_git" link_git="name" disabled <?php $tam = count($projs); echo "value=\"{$tam}\"" ?>>
+                            <input type="text" id="link_git" link_git="name" disabled <?php $tam = count($projs);
+                                                                                        echo "value=\"{$tam}\"" ?>>
                         </dt>
                         <dt>
                             <label for="linkedin">Curtidas:</label>
-                            <input type="text" id="linkedin" name="linkedin" disabled <?php echo "value=\"{$count}\"" ?>>
+                            <input type="text" id="linkedin" name="linkedin" disabled <?php echo "value=\"{$curtidas_t}\"" ?>>
                         </dt>
                         <dt>
                             <label for="views">Visualizações:</label>
-                            <input type="text" id="views" name="views" disabled>
+                            <input type="text" id="views" name="views" disabled <?php echo "value=\"{$vies_t}\"" ?>>
                         </dt>
                     </dl>
 
                     <div id="lista_projetos">
-                        <article class="projeto">
-                            <header>
-                                <h3><a href="projeto.html" class="titulo">Sistema de Controle de Tarefas</a></h3>
-                            </header>
-
-                            <section>
-                                <p class="descricao">
-                                    Aplicação web para gerenciamento de tarefas com autenticação
-                                    de usuários e armazenamento em banco de dados.
-                                </p>
-                            </section>
-
-                            <footer>
-                                <ul>
-                                    <li class="Curtidas">Curtidas: 120</li>
-                                    <li class="viws">Visualizações: 540</li>
-                                    <li class="avaliacao">
-                                        <ul style="gap:1px;">
-                                            <li>Avaliação:</li>
-                                            <li class="estrela-moderna"></li>
-                                            <li class="estrela-moderna"></li>
-                                            <li class="estrela-moderna"></li>
-                                            <li class="estrela-moderna"></li>
-                                            <li class="estrela-moderna desativada"></li>
-                                        </ul>
-                                    </li>
-                                    <li class="comentarios">Comentários: 32</li>
-                                </ul>
-                            </footer>
-                        </article>
+                        <?php
+                        echo $projetos;
+                        ?>
                     </div>
                 </fieldset>
             </section>
