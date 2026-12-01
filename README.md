@@ -57,7 +57,7 @@ O painel permite filtrar denúncias por categoria, consultar detalhes, encerrar 
 
 As configurações de e-mail ficam no arquivo `.env` na raiz do projeto. Configure `DEVSHARE_BASE_URL`, `DEVSHARE_MAIL_FROM`, `DEVSHARE_MAIL_FROM_NAME`, `SENDPULSE_CLIENT_ID` e `SENDPULSE_CLIENT_SECRET`. O arquivo `.env.example` mostra o formato; não coloque credenciais reais nele.
 
-O arquivo `.env` é ignorado pelo Git para manter as credenciais fora do GitHub. O remetente precisa estar autorizado na SendPulse. Para testes locais, `DEVSHARE_BASE_URL` pode ser `http://localhost:8000`; em produção, use HTTPS.
+O arquivo `.env` é ignorado pelo Git para manter as credenciais fora do GitHub. O remetente precisa estar autorizado na SendPulse. O link de recuperação usa sempre `http://` com o endereço da aplicação acessada pelo usuário; `DEVSHARE_BASE_URL` é usado como alternativa quando o host da requisição não estiver disponível.
 
 Depois de preencher o `.env`, inicie o servidor com o roteador seguro:
 

@@ -23,7 +23,11 @@ try {
 	responderSolicitacaoRecuperacao(503, 'Não foi possível carregar as configurações. Confira o arquivo .env na raiz do projeto.');
 }
 
-$baseUrl = rtrim((string) getenv('DEVSHARE_BASE_URL'), '/');
+$hostRequisicao = trim((string) ($_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? ''));
+$hostRequisicao = preg_split('/\s*,\s*/', $hostRequisicao)[0];
+$baseUrl = $hostRequisicao !== ''
+	? 'http://' . $hostRequisicao
+	: rtrim((string) getenv('DEVSHARE_BASE_URL'), '/');
 $remetente = (string) getenv('DEVSHARE_MAIL_FROM');
 $clientId = (string) getenv('SENDPULSE_CLIENT_ID');
 $clientSecret = (string) getenv('SENDPULSE_CLIENT_SECRET');
