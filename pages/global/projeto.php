@@ -160,8 +160,13 @@ try {
 
       <!-- Adicionar comentário -->
       <section id="adicionar-comentario" style="display:flex;flex-direction: column;">
-        <textarea id="comentario" name="comentario" rows="4" placeholder="Escreva seu comentário..."></textarea>
-        <button class="btn" type="button" id="publicarComentario">Publicar</button>
+        <?php if (isset($_SESSION['usuario_id']) && is_int($_SESSION['usuario_id'])): ?>
+          <textarea id="comentario" name="comentario" rows="4" maxlength="500" placeholder="Escreva seu comentário..."></textarea>
+          <button class="btn" type="button" id="publicarComentario">Publicar</button>
+          <p id="mensagem-comentario" role="status" aria-live="polite"></p>
+        <?php else: ?>
+          <p><a href="../entrada/login.html">Entre na sua conta</a> para comentar.</p>
+        <?php endif; ?>
       </section>
       <!-- Lista de comentários -->
       <section id="lista-comentarios">
@@ -240,9 +245,10 @@ try {
 <script>
   $("#publicarComentario").on("click", async function() {
     const texto = $("#comentario").val().trim();
+    const mensagem = $("#mensagem-comentario");
 
     if (!texto) {
-      alert("Escreva um comentário antes de publicar!");
+      mensagem.text("Escreva um comentário antes de publicar.");
       return;
     }
 
@@ -253,25 +259,20 @@ try {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          id_u: <?php echo json_encode($_SESSION['usuario_id']); ?>,
+          csrf_token: <?php echo json_encode($csrfToken); ?>,
           id_p: <?php echo intval($_GET["id"]); ?>,
-          resposta: texto,
-          data: new Date().toISOString()
+          resposta: texto
         })
       });
 
       const data = await response.json();
-      console.log("Resposta do PHP:", data);
-
-      $("#comentario").val("");
-
-      try {
-        location.reload();
-      } catch (erro) {
-        console.error('Erro ao enviar comentário:', erro);
+      if (!response.ok || !data.sucesso) {
+        throw new Error(data.mensagem || "Não foi possível publicar o comentário.");
       }
+
+      location.reload();
     } catch (erro) {
-      console.error("Erro ao enviar comentário:", erro);
+      mensagem.text(erro.message || "Não foi possível publicar o comentário.");
     }
   });
 </script>

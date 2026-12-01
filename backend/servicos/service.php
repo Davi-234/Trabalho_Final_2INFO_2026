@@ -483,10 +483,15 @@ class ComentarioService
         $this->comentarioDAO = $comentarioDAO;
     }
 
-    public function add(?Comentario $comentario, string $conteudo = null, DateTime $data = null, int $usuario_id = null, int $projeto_id = null, int $comentario_pai_id = null): void
+    public function add(Comentario $comentario): void
     {
-        if (!$comentario->getConteudo()) return;
-        if (!($this->comentarioDAO->add($comentario, $conteudo, $data, $usuario_id, $projeto_id, $comentario_pai_id))) {
+        $conteudo = trim($comentario->getConteudo());
+        if ($conteudo === '' || preg_match('/\A[\p{Z}\s]*\z/u', $conteudo) === 1) {
+            throw new InvalidArgumentException('Escreva um comentário antes de publicar.');
+        }
+
+        $comentario->setConteudo($conteudo);
+        if (!$this->comentarioDAO->add($comentario)) {
             throw new RuntimeException('Não foi possível adicionar o comentário.');
         }
     }
@@ -508,8 +513,13 @@ class ComentarioService
         int $id,
         Comentario $comentario
     ): void {
-        if (!$comentario->getConteudo()) return;
-        if (!($this->comentarioDAO->update($id, $comentario))) {
+        $conteudo = trim($comentario->getConteudo());
+        if ($conteudo === '' || preg_match('/\A[\p{Z}\s]*\z/u', $conteudo) === 1) {
+            throw new InvalidArgumentException('O comentário não pode ficar vazio.');
+        }
+
+        $comentario->setConteudo($conteudo);
+        if (!$this->comentarioDAO->update($id, $comentario)) {
             throw new RuntimeException('Não foi possível atualizar o comentário.');
         }
     }
