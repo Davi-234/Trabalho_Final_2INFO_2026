@@ -3,6 +3,7 @@
 
 <?php
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
+exigirUsuarioAutenticado();
 $csrfToken = obterTokenCsrf();
 
 require_once __DIR__ . "\..\..\backend\dao\dao.php";
@@ -225,14 +226,17 @@ try {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          id_u: <?php echo json_encode($_SESSION['usuario_id']); ?>,
           id_p: <?php echo intval($_GET["id"]); ?>,
           resposta: texto,
-          data: new Date().toISOString()
         })
       });
 
-      const data = await response.json();
+      const resposta = await response.text();
+
+      console.log("Status HTTP:", response.status);
+      console.log("Resposta bruta do PHP:", resposta);
+
+      const data = JSON.parse(resposta);
       console.log("Resposta do PHP:", data);
 
       $("#comentario").val("");

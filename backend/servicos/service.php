@@ -38,7 +38,7 @@ class UsuarioService
     {
         $email = trim($email);
         // null significa que os dados não autenticam nenhuma conta.
-        if ($email === '' || $senha === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email === '' or $senha === '' or !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return null;
         }
 
@@ -55,7 +55,7 @@ class UsuarioService
         // Aceita hashes antigos só para migrá-los para password_hash no login.
         $hashLegado = hash('sha256', $senha);
         if (
-            !preg_match('/\A[a-f0-9]{64}\z/i', $hashArmazenado) ||
+            !preg_match('/\A[a-f0-9]{64}\z/i', $hashArmazenado) or
             !hash_equals(strtolower($hashArmazenado), $hashLegado)
         ) {
             return null;
@@ -124,7 +124,7 @@ class UsuarioService
     {
         $nome = $usuario->getNome();
         $email = $usuario->getEmail();
-        if ($nome === '' || strlen($nome) > 100 || $email === '' || strlen($email) > 255 || $usuario->getSenha() === '') {
+        if ($nome === '' or strlen($nome) > 100 or $email === '' or strlen($email) > 255 or $usuario->getSenha() === '') {
             throw new InvalidArgumentException('Informe nome, e-mail e senha válidos.');
         }
 
@@ -149,7 +149,7 @@ class UsuarioService
     public function get(string|int $identificador): ?Usuario
     {
         // Evita consultar o banco com identificadores vazios ou impossíveis.
-        if ((is_string($identificador) && trim($identificador) === '') || (is_int($identificador) && $identificador < 1)) {
+        if ((is_string($identificador) and trim($identificador) === '') or (is_int($identificador) and $identificador < 1)) {
             return null;
         }
         return $this->usuarioDAO->get($identificador);
@@ -163,7 +163,7 @@ class UsuarioService
     {
         // Só aceita caminhos com o nome aleatório e extensões gerados pelo controller.
         if (
-            $id < 1 ||
+            $id < 1 or
             !preg_match('/\Aassets\/images\/perfil_[a-f0-9]{32}\.(jpg|png|webp)\z/', $caminho)
         ) {
             throw new InvalidArgumentException('Imagem de perfil inválida.');
@@ -190,7 +190,7 @@ class UsuarioService
         $linkGithub = $linkGithub !== null ? trim($linkGithub) : null;
         $linkLinkedin = $linkLinkedin !== null ? trim($linkLinkedin) : null;
 
-        if ($id < 1 || $nome === '' || strlen($nome) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
+        if ($id < 1 or $nome === '' or strlen($nome) > 100 or !filter_var($email, FILTER_VALIDATE_EMAIL) or strlen($email) > 255) {
             throw new InvalidArgumentException('Informe um nome e e-mail válidos.');
         }
 
@@ -205,7 +205,7 @@ class UsuarioService
 
         // E-mail pode continuar igual para esta conta, mas não pertencer a outra.
         $usuarioComEmail = $this->usuarioDAO->get($email);
-        if ($usuarioComEmail !== null && $usuarioComEmail->getId() !== $id) {
+        if ($usuarioComEmail !== null and $usuarioComEmail->getId() !== $id) {
             throw new InvalidArgumentException('Este endereço de e-mail já está cadastrado.');
         }
 
@@ -216,7 +216,7 @@ class UsuarioService
             'link_github' => $linkGithub ?: null,
             'link_linkedin' => $linkLinkedin ?: null,
         ];
-        if ($novaSenha !== null && $novaSenha !== '') {
+        if ($novaSenha !== null and $novaSenha !== '') {
             $this->validarSenha($novaSenha, true);
             $dados['senha'] = $novaSenha;
         }
@@ -233,7 +233,7 @@ class UsuarioService
     public function remove(Usuario $usuario): void
     {
         // O DAO devolve false quando a exclusão não pôde ser concluída.
-        if ($usuario->getId() < 1 || !$this->usuarioDAO->remove($usuario->getId())) {
+        if ($usuario->getId() < 1 or !$this->usuarioDAO->remove($usuario->getId())) {
             throw new RuntimeException('Não foi possível excluir a conta.');
         }
     }
@@ -243,16 +243,16 @@ class UsuarioService
      */
     private function validarLinkPerfil(string $nomeCampo, ?string $link): void
     {
-        if ($link === null || trim($link) === '') {
+        if ($link === null or trim($link) === '') {
             return;
         }
 
         $partes = parse_url($link);
         // Links sociais devem ser URLs completas e usar apenas HTTP ou HTTPS.
         if (
-            strlen($link) > 255 ||
-            filter_var($link, FILTER_VALIDATE_URL) === false ||
-            !is_array($partes) ||
+            strlen($link) > 255 or
+            filter_var($link, FILTER_VALIDATE_URL) === false or
+            !is_array($partes) or
             !in_array(strtolower($partes['scheme'] ?? ''), ['http', 'https'], true)
         ) {
             throw new InvalidArgumentException("O link de {$nomeCampo} é inválido.");
@@ -266,7 +266,7 @@ class UsuarioService
     private function validarSenha(string $senha, bool $nova = true): void
     {
         // Mantém a política de senha igual no cadastro, perfil e recuperação.
-        if (strlen($senha) < 8 || !preg_match('/[A-Z]/', $senha) || !preg_match('/[a-z]/', $senha) || !preg_match('/[0-9]/', $senha) || !preg_match('/[\W_]/', $senha)) {
+        if (strlen($senha) < 8 or !preg_match('/[A-Z]/', $senha) or !preg_match('/[a-z]/', $senha) or !preg_match('/[0-9]/', $senha) or !preg_match('/[\W_]/', $senha)) {
             $mensagem = $nova
                 ? 'A nova senha não atende aos requisitos mínimos de segurança.'
                 : 'A senha não atende aos requisitos mínimos de segurança.';
@@ -298,15 +298,14 @@ class ProjetoService
         int $pagina,
         string $ordenar,
         bool $inverter
-    ): array
-    {
+    ): array {
         // Lista fechada: nenhum texto recebido do usuário vira coluna SQL.
         $ordenacoesPermitidas = ['recentes', 'views', 'avaliacao', 'comentarios'];
         if (
-            strlen($busca) > 200 ||
-            strlen($tecnologias) > 200 ||
-            $pagina < 1 ||
-            ($nivel !== '' && NivelProjeto::tryFrom($nivel) === null) ||
+            strlen($busca) > 200 or
+            strlen($tecnologias) > 200 or
+            $pagina < 1 or
+            ($nivel !== '' and NivelProjeto::tryFrom($nivel) === null) or
             !in_array($ordenar, $ordenacoesPermitidas, true)
         ) {
             throw new InvalidArgumentException('Filtros de busca inválidos.');
@@ -334,7 +333,7 @@ class ProjetoService
     public function get(string|int $linkRepositorio): ?Projeto
     {
         // A busca por link é pública; projetos privados não são retornados aqui.
-        if ($linkRepositorio === '' || strlen($linkRepositorio) > 255) {
+        if ($linkRepositorio === '' or strlen($linkRepositorio) > 255) {
             return null;
         }
         return $this->projetoDAO->getPublico($linkRepositorio);
@@ -422,11 +421,11 @@ class ProjetoService
         $projeto->setLinkRepositorio($link);
         $partesLink = parse_url($link);
         if (
-            $titulo === '' || strlen($titulo) > 200 ||
-            $descricao === '' || strlen($descricao) > 500 ||
-            strlen($link) > 255 ||
-            filter_var($link, FILTER_VALIDATE_URL) === false ||
-            !is_array($partesLink) ||
+            $titulo === '' or strlen($titulo) > 200 or
+            $descricao === '' or strlen($descricao) > 500 or
+            strlen($link) > 255 or
+            filter_var($link, FILTER_VALIDATE_URL) === false or
+            !is_array($partesLink) or
             !in_array(strtolower($partesLink['scheme'] ?? ''), ['http', 'https'], true)
         ) {
             throw new InvalidArgumentException('Confira o título, a descrição e o link do projeto.');
@@ -434,11 +433,11 @@ class ProjetoService
 
         $imagem = $projeto->getImagemProjeto();
         if (
-            $imagem !== null &&
+            $imagem !== null and
             (
-                !str_starts_with($imagem, 'assets/images/') ||
-                strlen($imagem) > 300 ||
-                str_contains($imagem, '..') ||
+                !str_starts_with($imagem, 'assets/images/') or
+                strlen($imagem) > 300 or
+                str_contains($imagem, '..') or
                 str_contains($imagem, '\\')
             )
         ) {
@@ -446,16 +445,18 @@ class ProjetoService
         }
 
         // Cada item precisa ser do tipo esperado e respeitar os limites do banco.
-        foreach ([
-            'tags' => [$projeto->getTags(), Tag::class, 30],
-            'tecnologias' => [$projeto->getTecnologias(), Tecnologia::class, 50],
-        ] as $campo => [$itens, $classe, $limite]) {
-            if ($itens === [] || count($itens) > 20) {
+        foreach (
+            [
+                'tags' => [$projeto->getTags(), Tag::class, 30],
+                'tecnologias' => [$projeto->getTecnologias(), Tecnologia::class, 50],
+            ] as $campo => [$itens, $classe, $limite]
+        ) {
+            if ($itens === [] or count($itens) > 20) {
                 throw new InvalidArgumentException('Informe tags e tecnologias válidas.');
             }
 
             foreach ($itens as $item) {
-                if (!($item instanceof $classe) || trim($item->getNome()) === '' || strlen($item->getNome()) > $limite) {
+                if (!($item instanceof $classe) or trim($item->getNome()) === '' or strlen($item->getNome()) > $limite) {
                     throw new InvalidArgumentException("Há um item inválido em {$campo}.");
                 }
             }
@@ -485,7 +486,19 @@ class ComentarioService
 
     public function add(?Comentario $comentario, string $conteudo = null, DateTime $data = null, int $usuario_id = null, int $projeto_id = null, int $comentario_pai_id = null): void
     {
-        if (!$comentario->getConteudo()) return;
+        if (
+            ($comentario === null and ($conteudo === null or trim($conteudo) === "")) or
+            ($comentario !== null and trim($comentario->getConteudo()) === "")
+        ) {
+            throw new RuntimeException('Comentário inválido.');
+        }
+
+        if ($comentario === null) {
+            if ($data === null or $usuario_id === null or $projeto_id === null) {
+                throw new RuntimeException('Dados insuficientes para adicionar o comentário.');
+            }
+        }
+
         if (!($this->comentarioDAO->add($comentario, $conteudo, $data, $usuario_id, $projeto_id, $comentario_pai_id))) {
             throw new RuntimeException('Não foi possível adicionar o comentário.');
         }
@@ -495,7 +508,7 @@ class ComentarioService
     {
         if ((new ProjetoService(new ProjetoDAO()))->get($proj->getId()) == null) return null;
         if ($proj->getId() <= 0) return null;
-        return $this->comentarioDAO->get($proj->getId());
+        return $this->comentarioDAO->getTodosProjeto($proj);
     }
 
     public function get(int $id): ?Comentario
@@ -559,7 +572,8 @@ class DenunciaService
     }
 }
 
-class AvaliacaoService {
+class AvaliacaoService
+{
     private AvaliacaoDAO $avaliacaoDAO;
 
     public function __construct(AvaliacaoDAO $avaliacaoDAO)
@@ -601,8 +615,7 @@ class AvaliacaoService {
     {
         $avaliacoes = $this->avaliacaoDAO->getTodasProjeto($identificador_proj);
         if ($identificador_proj <= 0) throw new RuntimeException("ID inválido");
-        if ($avaliacoes==null) throw new RuntimeException("Não foi possível encontrar as avaliações");
+        if ($avaliacoes == null) throw new RuntimeException("Não foi possível encontrar as avaliações");
         return $avaliacoes;
     }
 }
-?>

@@ -13,11 +13,7 @@ class UsuarioDAO
     {
         global $conn;
 
-        $stmt = $conn->prepare(
-            'INSERT INTO usuario
-            (nome, email, senha_hash, link_github, link_linkedin, perfil_lattes, tipo)
-            VALUES (?, ?, ?, ?, ?, ?, ?)'
-        );
+        $stmt = $conn->prepare('INSERT INTO usuario (nome, email, senha_hash, link_github, link_linkedin, perfil_lattes, tipo) VALUES (?, ?, ?, ?, ?, ?, ?)');
 
         if (!$stmt) {
             return false;
@@ -1093,7 +1089,7 @@ class ComentarioDAO
             $pai = $comentario->getPai();
             $comentario_pai_id = $pai ? $pai->getId() : null;
         }
-
+        $data = $data->format('Y-m-d H:i:s');
         $stmt->bind_param(
             'ssiii',
             $conteudo,
@@ -1113,10 +1109,11 @@ class ComentarioDAO
     {
         global $conn;
 
-        $stmt = $conn->prepare('SELECT * FROM comentario WHERE projeto_id = ? and comentario_pai_id == null');
+        $stmt = $conn->prepare('SELECT * FROM comentario WHERE projeto_id = ? and comentario_pai_id = null');
         if (!$stmt) return null;
 
-        $stmt->bind_param('i', $proj->getId());
+        $id = $proj->getId();
+        $stmt->bind_param('i', $id);
         if (!$stmt->execute()) {
             $stmt->close();
             return null;
