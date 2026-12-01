@@ -345,6 +345,41 @@ class UsuarioDAO
 class ProjetoDAO
 {
     /**
+     * Verifica se o usuário já possui outro projeto com esse nome.
+     * A edição pode ignorar o próprio projeto na verificação.
+     */
+    public function existeNomeParaUsuario(string $nome, int $usuarioId, ?int $projetoIdExcluir = null): bool
+    {
+        global $conn;
+
+        $sql = 'SELECT 1 FROM projeto WHERE nome = ? AND usuario_id = ?';
+        if ($projetoIdExcluir !== null) {
+            $sql .= ' AND id <> ?';
+        }
+        $sql .= ' LIMIT 1';
+
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            throw new RuntimeException('Não foi possível validar o nome do projeto.');
+        }
+
+        if ($projetoIdExcluir === null) {
+            $stmt->bind_param('si', $nome, $usuarioId);
+        } else {
+            $stmt->bind_param('sii', $nome, $usuarioId, $projetoIdExcluir);
+        }
+
+        if (!$stmt->execute()) {
+            $stmt->close();
+            throw new RuntimeException('Não foi possível validar o nome do projeto.');
+        }
+
+        $existe = $stmt->get_result()->num_rows > 0;
+        $stmt->close();
+        return $existe;
+    }
+
+    /**
      * Lista projetos públicos filtrados, ordenados e paginados.
      * Retorna projetos e metadados de paginação no formato usado pelo controller.
      */

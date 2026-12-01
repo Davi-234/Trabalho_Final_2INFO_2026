@@ -208,10 +208,13 @@ try {
 } catch (mysqli_sql_exception $erro) {
 	error_log($erro->getMessage());
 	limparImagemProjeto($novoArquivoProjeto);
-	$status = (int) $erro->getCode() === 1451 ? 409 : 500;
-	$mensagem = $status === 409
-		? 'Este projeto possui denúncias vinculadas e não pode ser excluído.'
-		: 'Não foi possível salvar a alteração do projeto.';
+	$codigoErro = (int) $erro->getCode();
+	$status = in_array($codigoErro, [1062, 1451], true) ? 409 : 500;
+	$mensagem = match ($codigoErro) {
+		1062 => 'Você já possui um projeto com esse nome.',
+		1451 => 'Este projeto possui denúncias vinculadas e não pode ser excluído.',
+		default => 'Não foi possível salvar a alteração do projeto.',
+	};
 	responderProjeto($status, ['sucesso' => false, 'mensagem' => $mensagem]);
 } catch (Throwable $erro) {
 	error_log($erro->getMessage());

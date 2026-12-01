@@ -33,7 +33,8 @@ sudo docker compose up -d
 
 O contêiner mantém os dados em um volume Docker separado; não remova esse volume se quiser preservá-los.
 
-5. Importe `documentacao/BancoDeDados/scripts/criação_BancoDeDados_Mysql.sql` para o MySQL do contêiner. Você pode conectar pelo MySQL Workbench em `127.0.0.1`, porta `3307`, usando o usuário `root` e `MYSQL_ROOT_PASSWORD` do `.env`. O banco MySQL do contêiner começa vazio; isso não altera o conteúdo do MariaDB.
+5. Importe `documentacao/BancoDeDados/scripts/criação_BancoDeDados_Mysql.sql` para o MySQL do contêiner. Você pode conectar pelo MySQL Workbench em `127.0.0.1`, porta `3307`, usando o usuário `root` e `MYSQL_ROOT_PASSWORD` do `.env`. O banco MySQL do contêiner começa vazio; isso não altera o conteúdo do MariaDB. O script já cria a restrição que impede nomes de projetos repetidos para o mesmo usuário.
+
 6. Inicie a aplicação a partir da raiz:
 
 ```sh

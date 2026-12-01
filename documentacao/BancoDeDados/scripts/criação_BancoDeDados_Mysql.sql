@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS `dev_share`.`projeto` (
   `usuario_id` INT NOT NULL,
   PRIMARY KEY (`id`),
   INDEX `fk_projeto_usuario_idx` (`usuario_id` ASC) VISIBLE,
+  UNIQUE INDEX `uk_projeto_usuario_nome` (`usuario_id` ASC, `nome` ASC) VISIBLE,
   CONSTRAINT `fk_projeto_usuario`
     FOREIGN KEY (`usuario_id`)
     REFERENCES `dev_share`.`usuario` (`id`)

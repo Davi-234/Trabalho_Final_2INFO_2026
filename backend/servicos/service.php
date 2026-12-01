@@ -323,6 +323,7 @@ class ProjetoService
     {
         // Regras de dados ficam no service; o DAO cuida apenas de persistir.
         $this->validarProjeto($projeto);
+        $this->validarNomeDisponivel($projeto);
         if (!$this->projetoDAO->add($projeto)) {
             throw new RuntimeException('Não foi possível salvar o projeto.');
         }
@@ -387,6 +388,8 @@ class ProjetoService
             throw new InvalidArgumentException('O dono do projeto não corresponde à conta autenticada.');
         }
 
+        $this->validarNomeDisponivel($projeto, $projetoId);
+
         // Converte o objeto de domínio para os campos que o DAO sabe atualizar.
         $valores = [
             'visibilidade' => $projeto->isPublico(),
@@ -402,6 +405,17 @@ class ProjetoService
 
         if (!$this->projetoDAO->updateDoUsuario($projetoId, $usuarioId, $valores)) {
             throw new RuntimeException('Não foi possível atualizar o projeto.');
+        }
+    }
+
+    private function validarNomeDisponivel(Projeto $projeto, ?int $projetoIdExcluir = null): void
+    {
+        if ($this->projetoDAO->existeNomeParaUsuario(
+            $projeto->getTitulo(),
+            $projeto->getDono()->getId(),
+            $projetoIdExcluir
+        )) {
+            throw new InvalidArgumentException('Você já possui um projeto com esse nome.');
         }
     }
 
