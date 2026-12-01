@@ -86,7 +86,7 @@ class Usuario extends Denunciado
 
     public function getPerfilGithub(): ?string
     {
-        return $this->perfil_github;
+        return $this->perfil_github ?? "Não cadastrou";
     }
 
 
@@ -98,7 +98,7 @@ class Usuario extends Denunciado
 
     public function getPerfilLinkedin(): ?string
     {
-        return $this->perfil_linkedin;
+        return $this->perfil_linkedin ?? "Não cadastrou";
     }
 
 
@@ -110,7 +110,7 @@ class Usuario extends Denunciado
 
     public function getPerfilLattes(): ?string
     {
-        return $this->perfil_lattes;
+        return $this->perfil_lattes ?? "Não cadastrou";
     }
 
     public function setFotoPerfil(?string $foto_perfil): void

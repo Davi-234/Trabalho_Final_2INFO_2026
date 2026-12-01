@@ -37,6 +37,11 @@ try {
     .coracao {
       color: red !important;
     }
+
+    .comentario header {
+      display: flex;
+      flex-direction: column;
+    }
   </style>
 </head>
 
@@ -162,16 +167,24 @@ try {
       <!-- Lista de comentários -->
       <section id="lista-comentarios">
         <?php
-          $comentarios = (new ComentarioService(new ComentarioDAO()))->getTodosProjeto($obj);
-          if ($comentarios === null) echo "Ninguém comentou nada :(";
-          else
-            foreach ($comentarios as $coment) {
-              echo "<article class=\"comentario\">" .
-                "<header><p><strong>{$coment->getDono()->getNome()}</strong></p><p>Publicado em: {$coment->getDataPostagem()->format("d/m/Y H:i:s")}</p></header>" .
-                "<section><p>{$coment->getConteudo()}</p></section>" .
-                "<footer><nav><ul><li><a href=\"#\">Denunciar</a></li><li><a href=\"#\">Responder</a></li></ul></nav></footer></article>"
-              ;
+        $comentarios = (new ComentarioService(new ComentarioDAO()))->getTodosProjeto($obj);
+        if ($comentarios === null) echo "Ninguém comentou nada :(";
+        else
+          foreach ($comentarios as $coment) {
+            $btn_mutavel_id = "denunciar_coment";
+            $btn_mutavel_name = "Denunciar";
+
+            // Se for o comentário do usuário logado ele pode editar
+            if ($coment->getDono()->getId() === intval($_SESSION["usuario_id"])) {
+              $btn_mutavel_id = "editar_coment";
+              $btn_mutavel_name = "Editar";
             }
+
+            echo "<article class=\"comentario\" aria_id=\"{$coment->getId()}\">" .
+              "<header><p><strong>{$coment->getDono()->getNome()}</strong></p><br><p>Publicado em: <span class=\"data_hora\">{$coment->getDataPostagem()->format("d/m/Y H:i:s")}</span></p></header>" .
+              "<section><p>{$coment->getConteudo()}</p></section>" .
+              "<footer><nav><ul><li class=\"$btn_mutavel_id\"><a href=\"\">$btn_mutavel_name</a></li><li><a href=\"#\">Responder</a></li></ul></nav></footer></article>";
+          }
         ?>
       </section>
 
@@ -183,6 +196,12 @@ try {
   </footer>
 </body>
 <script src="../../assets/js/jquery.js"></script>
+<script>
+  const comentarios = Array.from(document.querySelectorAll(".comentario .editar_coment"));
+  comentarios.forEach(element => {
+    
+  });
+</script>
 <script>
   $("#coracao").on("click", function() {
     $(this).toggleClass("coracao")

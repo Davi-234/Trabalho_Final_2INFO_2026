@@ -1,11 +1,21 @@
 <!-- Essa página aparece para o usuário que está vendo o perfil de outro usuário -->
+<?php
+require_once __DIR__ . '/../../backend/seguranca/sessao.php';
+require_once __DIR__ . "\..\..\backend\dao\dao.php";
+require_once __DIR__ . "\..\..\backend\servicos\service.php";
+$csrfToken = obterTokenCsrf();
+$obj = (new UsuarioService(new UsuarioDAO()))->get(intval($_GET["id"]));
+$projs = (new ProjetoService((new ProjetoDAO())))->listarDoUsuario(intval($_GET["id"]));
+$count = (new ComentarioService(new ComentarioDAO()))->count_projeto(intval($_GET['id'])); 
+?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Perfil Fulano</title>
+    <meta name="csrf-token" content="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+    <title>Perfil <?php echo $obj->getNome(); ?></title>
     <link rel="stylesheet" href="../../assets/css/utilidades/estilo_principal.css">
     <link rel="stylesheet" href="../../assets/css/utilidades/tela_modal.css">
     <link rel="stylesheet" href="../../assets/css/usuario/perfil_estilos/perfil_usuario.css">
@@ -52,9 +62,9 @@
                 <fieldset>
                     <legend>Dados Pessoais:</legend>
                     <label for="name">Nome:</label>
-                    <input type="text" id="name" name="name" disabled>
+                    <input type="text" id="name" name="name" disabled <?php echo "value=\"{$obj->getNome()}\"" ?>>
                     <label for="email">E-mail:</label>
-                    <input type="text" id="email" name="email" disabled>
+                    <input type="text" id="email" name="email" disabled <?php echo "value=\"{$obj->getEmail()}\"" ?>>
                 </fieldset>
             </section>
 
@@ -62,11 +72,11 @@
                 <fieldset>
                     <legend>Contatos:</legend>
                     <label for="link_git">GitHub:</label>
-                    <input type="text" id="link_git" link_git="name" disabled>
+                    <input type="text" id="link_git" link_git="name" disabled <?php echo "value=\"{$obj->getPerfilGithub()}\"" ?>>
                     <label for="linkedin">Linkedin:</label>
-                    <input type="text" id="linkedin" name="linkedin" disabled>
+                    <input type="text" id="linkedin" name="linkedin" disabled <?php echo "value=\"{$obj->getPerfilLinkedin()}\"" ?>>
                     <label for="lattes">Lattes:</label>
-                    <input type="text" id="lattes" name="lattes" disabled>
+                    <input type="text" id="lattes" name="lattes" disabled <?php echo "value=\"{$obj->getPerfilLattes()}\"" ?>>
                 </fieldset>
             </section>
         </aside>
@@ -78,11 +88,11 @@
                     <dl id="dados_totais_projetos">
                         <dt>
                             <label for="link_git">Projetos:</label>
-                            <input type="text" id="link_git" link_git="name" disabled>
+                            <input type="text" id="link_git" link_git="name" disabled <?php $tam = count($projs); echo "value=\"{$tam}\"" ?>>
                         </dt>
                         <dt>
                             <label for="linkedin">Curtidas:</label>
-                            <input type="text" id="linkedin" name="linkedin" disabled>
+                            <input type="text" id="linkedin" name="linkedin" disabled <?php echo "value=\"{$count}\"" ?>>
                         </dt>
                         <dt>
                             <label for="views">Visualizações:</label>

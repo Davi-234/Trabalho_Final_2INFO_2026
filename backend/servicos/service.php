@@ -484,6 +484,11 @@ class ComentarioService
         $this->comentarioDAO = $comentarioDAO;
     }
 
+    public function count_projeto(int $projeto_id)
+    {
+        return $this->count_projeto($projeto_id);
+    }
+
     public function add(?Comentario $comentario, string $conteudo = null, DateTime $data = null, int $usuario_id = null, int $projeto_id = null, int $comentario_pai_id = null): void
     {
         if (
@@ -522,6 +527,13 @@ class ComentarioService
         Comentario $comentario
     ): void {
         if (!$comentario->getConteudo()) return;
+
+        if ($comentario->getDono()->getId() !== intval($_SESSION["usuario_id"])) {
+            throw new Exception(
+                "Você não tem permissão para editar este comentário."
+            );
+        }
+
         if (!($this->comentarioDAO->update($id, $comentario))) {
             throw new RuntimeException('Não foi possível atualizar o comentário.');
         }

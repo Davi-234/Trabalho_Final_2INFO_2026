@@ -1068,7 +1068,27 @@ class ProjetoDAO
 
 class ComentarioDAO
 {
-    
+    public function count_projeto(int $projeto_id)
+    {
+        global $conn;
+
+        $stmt = $conn->prepare('SELECT count(id) FROM comentario WHERE projeto_id = ? and comentario_pai_id is NULL');
+        if (!$stmt) return null;
+
+        $stmt->bind_param('i', $projeto_id);
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return null;
+        }
+
+        $resultado = $stmt->get_result();
+        $linha = $resultado->fetch_assoc();
+
+        $stmt->close();
+
+        return (int) $linha['total'];
+    }
+
     public function add(?Comentario $comentario, string $conteudo = null, DateTime $data = null, int $usuario_id = null, int $projeto_id = null, int $comentario_pai_id = null): bool
     {
         global $conn;
