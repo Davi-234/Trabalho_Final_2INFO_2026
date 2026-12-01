@@ -344,6 +344,23 @@ class UsuarioDAO
 
 class ProjetoDAO
 {
+    public function incrementarViews(int $projetoId): bool
+    {
+        global $conn;
+
+        $stmt = $conn->prepare(
+            'UPDATE projeto SET views = views + 1
+             WHERE id = ? AND visibilidade = 1'
+        );
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param('i', $projetoId);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return $ok;
+    }
+
     /**
      * Verifica se o usuário já possui outro projeto com esse nome.
      * A edição pode ignorar o próprio projeto na verificação.
@@ -1256,6 +1273,106 @@ class ComentarioDAO
         return $this->buscarComentario($id);
     }
 
+    public function getDoUsuario(int $id, int $usuarioId): ?Comentario
+    {
+        global $conn;
+
+        $stmt = $conn->prepare(
+            'SELECT id FROM comentario WHERE id = ? AND usuario_id = ?'
+        );
+        if (!$stmt) {
+            return null;
+        }
+        $stmt->bind_param('ii', $id, $usuarioId);
+        if (!$stmt->execute()) {
+            $stmt->close();
+            return null;
+        }
+        $linha = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        return $linha ? $this->buscarComentario((int) $linha['id']) : null;
+    }
+
+    public function updateDoUsuario(
+        int $id,
+        int $usuarioId,
+        Comentario $comentario
+    ): bool {
+        global $conn;
+
+        $stmt = $conn->prepare(
+            'UPDATE comentario
+             SET descricao = ?, comentario_pai_id = ?
+             WHERE id = ? AND usuario_id = ?'
+        );
+        if (!$stmt) {
+            return false;
+        }
+
+        $conteudo = $comentario->getConteudo();
+        $paiId = $comentario->getPai()?->getId();
+        $stmt->bind_param('siii', $conteudo, $paiId, $id, $usuarioId);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return $ok;
+    }
+
+    public function removeDoUsuario(int $id, int $usuarioId): bool
+    {
+        global $conn;
+
+        $conn->begin_transaction();
+        try {
+            $stmt = $conn->prepare(
+                'SELECT id FROM comentario WHERE id = ? AND usuario_id = ? FOR UPDATE'
+            );
+            if (!$stmt) {
+                throw new RuntimeException('Não foi possível localizar o comentário.');
+            }
+            $stmt->bind_param('ii', $id, $usuarioId);
+            if (!$stmt->execute() || $stmt->get_result()->num_rows === 0) {
+                $stmt->close();
+                $conn->rollback();
+                return false;
+            }
+            $stmt->close();
+
+            $stmt = $conn->prepare(
+                'UPDATE comentario SET comentario_pai_id = NULL
+                 WHERE comentario_pai_id = ?'
+            );
+            if (!$stmt) {
+                throw new RuntimeException('Não foi possível preparar a exclusão do comentário.');
+            }
+            $stmt->bind_param('i', $id);
+            if (!$stmt->execute()) {
+                throw new RuntimeException('Não foi possível atualizar as respostas do comentário.');
+            }
+            $stmt->close();
+
+            $stmt = $conn->prepare(
+                'DELETE FROM comentario WHERE id = ? AND usuario_id = ?'
+            );
+            if (!$stmt) {
+                throw new RuntimeException('Não foi possível preparar a exclusão do comentário.');
+            }
+            $stmt->bind_param('ii', $id, $usuarioId);
+            if (!$stmt->execute()) {
+                throw new RuntimeException('Não foi possível excluir o comentário.');
+            }
+            $removido = $stmt->affected_rows > 0;
+            $stmt->close();
+
+            $conn->commit();
+            return $removido;
+        } catch (Throwable $erro) {
+            $conn->rollback();
+            error_log($erro->getMessage());
+            return false;
+        }
+    }
+
     /**
      * Atualiza o conteúdo e o comentário pai de um comentário existente.
      */
@@ -1723,6 +1840,29 @@ class DenunciaDAO
 
 class AvaliacaoDAO
 {
+    public function salvar(Avaliacao $avaliacao): bool
+    {
+        global $conn;
+
+        $stmt = $conn->prepare(
+            'INSERT INTO avaliacao (nota, data_criacao, projeto_id, usuario_id)
+             VALUES (?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE nota = VALUES(nota), data_criacao = VALUES(data_criacao)'
+        );
+        if (!$stmt) {
+            return false;
+        }
+
+        $nota = $avaliacao->getNota();
+        $data = $avaliacao->getDataCriacao()->format('Y-m-d H:i:s');
+        $projetoId = $avaliacao->getProjeto()->getId();
+        $usuarioId = $avaliacao->getUsuario()->getId();
+        $stmt->bind_param('isii', $nota, $data, $projetoId, $usuarioId);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return $ok;
+    }
+
     public function getTodasProjeto(int $identificador_proj): ?array
     {
         global $conn;

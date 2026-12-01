@@ -1,0 +1,64 @@
+<?php
+require_once __DIR__ . '/../seguranca/sessao.php';
+require_once __DIR__ . '/../dao/dao.php';
+require_once __DIR__ . '/../servicos/service.php';
+
+header('Content-Type: application/json; charset=utf-8');
+
+function responderGerenciamentoComentario(int $status, array $dados): never
+{
+    http_response_code($status);
+    echo json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+iniciarSessaoSegura();
+if (!isset($_SESSION['usuario_id']) || !is_int($_SESSION['usuario_id'])) {
+    responderGerenciamentoComentario(401, ['sucesso' => false, 'mensagem' => 'Entre na sua conta.']);
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    responderGerenciamentoComentario(405, ['sucesso' => false, 'mensagem' => 'Método não permitido.']);
+}
+
+try {
+    $dados = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($dados)) {
+        responderGerenciamentoComentario(400, ['sucesso' => false, 'mensagem' => 'Os dados enviados são inválidos.']);
+    }
+    $id = filter_var($dados['id'] ?? null, FILTER_VALIDATE_INT);
+    $acao = $dados['acao'] ?? null;
+    if (
+        !tokenCsrfValido($dados['csrf_token'] ?? null)
+        || $id === false
+        || $id < 1
+        || !in_array($acao, ['editar', 'excluir'], true)
+    ) {
+        responderGerenciamentoComentario(400, ['sucesso' => false, 'mensagem' => 'Dados do comentário inválidos.']);
+    }
+
+    $service = new ComentarioService(new ComentarioDAO());
+    if ($acao === 'excluir') {
+        $service->removeDoUsuario($id, $_SESSION['usuario_id']);
+    } else {
+        if (!is_string($dados['conteudo'] ?? null)) {
+            responderGerenciamentoComentario(422, ['sucesso' => false, 'mensagem' => 'Informe o conteúdo do comentário.']);
+        }
+        $comentario = (new ComentarioDAO())->getDoUsuario($id, $_SESSION['usuario_id']);
+        if ($comentario === null) {
+            responderGerenciamentoComentario(404, ['sucesso' => false, 'mensagem' => 'Comentário não encontrado.']);
+        }
+        $comentario->setConteudo($dados['conteudo']);
+        $service->updateDoUsuario($id, $_SESSION['usuario_id'], $comentario);
+    }
+    responderGerenciamentoComentario(200, ['sucesso' => true, 'mensagem' => 'Operação concluída.']);
+} catch (JsonException) {
+    responderGerenciamentoComentario(400, ['sucesso' => false, 'mensagem' => 'Os dados enviados são inválidos.']);
+} catch (InvalidArgumentException $erro) {
+    responderGerenciamentoComentario(422, ['sucesso' => false, 'mensagem' => $erro->getMessage()]);
+} catch (RuntimeException $erro) {
+    responderGerenciamentoComentario(404, ['sucesso' => false, 'mensagem' => $erro->getMessage()]);
+} catch (Throwable $erro) {
+    error_log($erro->getMessage());
+    responderGerenciamentoComentario(500, ['sucesso' => false, 'mensagem' => 'Não foi possível concluir a operação.']);
+}

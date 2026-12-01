@@ -33,12 +33,11 @@ class Avaliacao
         return $this->id;
     }
 
-
     public function setNota(int $nota): void
     {
-        if ($nota < 0 || $nota > 10) {
+        if ($nota < 1 || $nota > 5) {
             throw new InvalidArgumentException(
-                "A nota deve estar entre 0 e 10."
+                "A nota deve estar entre 1 e 5."
             );
         }
 

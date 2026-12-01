@@ -341,6 +341,13 @@ class ProjetoService
         return $this->projetoDAO->getPublico($linkRepositorio);
     }
 
+    public function registrarVisualizacao(int $projetoId): void
+    {
+        if ($projetoId < 1 || !$this->projetoDAO->incrementarViews($projetoId)) {
+            throw new RuntimeException('Não foi possível registrar a visualização do projeto.');
+        }
+    }
+
     /**
      * Lista os projetos pertencentes ao usuário indicado pelo ID.
      * Rejeita IDs inválidos antes de chamar o DAO.
@@ -512,9 +519,10 @@ class ComentarioService
 
     public function getTodosProjeto(Projeto $proj): ?array
     {
-        if ((new ProjetoService(new ProjetoDAO()))->get($proj->getId()) == null) return null;
-        if ($proj->getId() <= 0) return null;
-        return $this->comentarioDAO->get($proj->getId());
+        if ($proj->getId() <= 0) {
+            return null;
+        }
+        return $this->comentarioDAO->getTodosProjeto($proj);
     }
 
     public function get(int $id): ?Comentario
@@ -536,6 +544,41 @@ class ComentarioService
         if (!$this->comentarioDAO->update($id, $comentario)) {
             throw new RuntimeException('Não foi possível atualizar o comentário.');
         }
+    }
+
+    public function updateDoUsuario(
+        int $id,
+        int $usuarioId,
+        Comentario $comentario
+    ): void
+    {
+        if ($id < 1 || $usuarioId < 1) {
+            throw new InvalidArgumentException('Identificador de comentário ou usuário inválido.');
+        }
+
+        $this->validarConteudo($comentario);
+        if (!$this->comentarioDAO->updateDoUsuario($id, $usuarioId, $comentario)) {
+            throw new RuntimeException('Comentário não encontrado ou não pertence à conta.');
+        }
+    }
+
+    public function removeDoUsuario(int $id, int $usuarioId): void
+    {
+        if ($id < 1 || $usuarioId < 1 || !$this->comentarioDAO->removeDoUsuario($id, $usuarioId)) {
+            throw new RuntimeException('Comentário não encontrado ou não pertence à conta.');
+        }
+    }
+
+    private function validarConteudo(Comentario $comentario): void
+    {
+        $conteudo = trim($comentario->getConteudo());
+        if ($conteudo === '' || preg_match('/\A[\p{Z}\s]*\z/u', $conteudo) === 1) {
+            throw new InvalidArgumentException('O comentário não pode ficar vazio.');
+        }
+        if (preg_match_all('/./us', $conteudo) > 500) {
+            throw new InvalidArgumentException('O comentário deve ter até 500 caracteres.');
+        }
+        $comentario->setConteudo($conteudo);
     }
 
     public function remove(Comentario $comentario): void
@@ -593,9 +636,17 @@ class AvaliacaoService {
 
     public function add(Avaliacao $avaliacao): void
     {
-        if ($avaliacao->getNota() < 0) return;
+        $this->validarNota($avaliacao);
         if (!($this->avaliacaoDAO->add($avaliacao))) {
             throw new RuntimeException('Não foi possível avaliar esse projeto.');
+        }
+    }
+
+    public function salvar(Avaliacao $avaliacao): void
+    {
+        $this->validarNota($avaliacao);
+        if (!$this->avaliacaoDAO->salvar($avaliacao)) {
+            throw new RuntimeException('Não foi possível salvar a avaliação.');
         }
     }
 
@@ -610,7 +661,7 @@ class AvaliacaoService {
         int $id,
         Avaliacao $avaliacao
     ): void {
-        if ($avaliacao->getNota() < 0) return;
+        $this->validarNota($avaliacao);
         if (!($this->avaliacaoDAO->update($id, $avaliacao))) {
             throw new RuntimeException('Não foi possível atualizar essa avaliação.');
         }
@@ -623,10 +674,17 @@ class AvaliacaoService {
 
     public function getTodasProjeto(int $identificador_proj): ?array
     {
-        $avaliacoes = $this->avaliacaoDAO->getTodasProjeto($identificador_proj);
-        if ($identificador_proj <= 0) throw new RuntimeException("ID inválido");
-        if ($avaliacoes==null) throw new RuntimeException("Não foi possível encontrar as avaliações");
-        return $avaliacoes;
+        if ($identificador_proj <= 0) {
+            throw new InvalidArgumentException('ID de projeto inválido.');
+        }
+        return $this->avaliacaoDAO->getTodasProjeto($identificador_proj) ?? [];
+    }
+
+    private function validarNota(Avaliacao $avaliacao): void
+    {
+        if ($avaliacao->getNota() < 1 || $avaliacao->getNota() > 5) {
+            throw new InvalidArgumentException('A nota deve estar entre 1 e 5.');
+        }
     }
 }
 ?>

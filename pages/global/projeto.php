@@ -5,20 +5,34 @@
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
 $csrfToken = obterTokenCsrf();
 
-require_once __DIR__ . "\..\..\backend\dao\dao.php";
-require_once __DIR__ . "\..\..\backend\servicos\service.php";
-$obj = (new ProjetoService(new ProjetoDAO()))->get(intval($_GET["id"], 10));
+require_once __DIR__ . '/../../backend/dao/dao.php';
+require_once __DIR__ . '/../../backend/servicos/service.php';
+$projetoService = new ProjetoService(new ProjetoDAO());
+$idProjeto = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+if ($idProjeto === false || $idProjeto < 1) {
+  http_response_code(404);
+  exit('Projeto não encontrado.');
+}
+$projetoService->registrarVisualizacao($idProjeto);
+$obj = $projetoService->get($idProjeto);
+if ($obj === null) {
+  http_response_code(404);
+  exit('Projeto não encontrado.');
+}
 
 $curtidas = 0;
 $favoritos = 0;
+$mediaAvaliacao = 0.0;
 $avaliacao_usuario = null;
 try {
-  $avaliacoes = (new AvaliacaoService(new AvaliacaoDAO()))->getTodasProjeto(intval($_GET["id"], 10));
+  $avaliacoes = (new AvaliacaoService(new AvaliacaoDAO()))->getTodasProjeto($idProjeto);
+  $somaAvaliacoes = 0;
   foreach ($avaliacoes as $a) {
-    if ($a->getFavorito()) $favoritos++;
+    $somaAvaliacoes += $a->getNota();
     if ($a->getCurtida()) $curtidas++;
     if ($a->getUsuario()->getId() === $_SESSION['usuario_id']) $avaliacao_usuario = $a;
   }
+  if ($avaliacoes !== []) $mediaAvaliacao = round($somaAvaliacoes / count($avaliacoes), 1);
 } catch (Exception $ex) {
 }
 ?>
@@ -129,11 +143,13 @@ try {
                   "<label for=\"estrela3\">★</label>" .
                   "<input type=\"radio\" name=\"estrela\" id=\"estrela2\" value=\"2\" />" .
                   "<label for=\"estrela2\">★</label>" .
-                  "<input type=\"radi\o\" name=\"estrela\" id=\"estrela1\" value=\"1\" />" .
+                  "<input type=\"radio\" name=\"estrela\" id=\"estrela1\" value=\"1\" />" .
                   "<label for=\"estrela1\">★</label>");
                 ?>
               </div>
-              <button type="button">Avaliar</button>
+              <button type="button" id="avaliarProjeto">Avaliar</button>
+              <p>Avaliação média: <?= htmlspecialchars((string) $mediaAvaliacao, ENT_QUOTES, 'UTF-8') ?>/5</p>
+              <p id="mensagem-avaliacao" role="status" aria-live="polite"></p>
             </form>
           </div>
         </div>
@@ -184,6 +200,13 @@ try {
               . '<header><p><strong>' . $nomeDonoComentario . '</strong></p><p>Publicado em: ' . $dataComentario . '</p></header>'
               . '<section><p>' . nl2br($conteudoComentario) . '</p></section>'
               . '<footer><nav><ul>';
+            if (isset($_SESSION['usuario_id']) && $_SESSION['usuario_id'] === $idDonoComentario) {
+              echo '<li><button type="button" data-editar-comentario data-id="' . (int) $coment->getId()
+                . '" data-conteudo="' . htmlspecialchars($coment->getConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                . '">Editar</button></li>'
+                . '<li><button type="button" data-excluir-comentario data-id="' . (int) $coment->getId()
+                . '">Excluir</button></li>';
+            }
             if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_id'] !== $idDonoComentario) {
               echo '<li><button type="button" data-denunciar data-tipo="comentario" data-id="'
                 . (int) $coment->getId() . '">Denunciar comentário</button></li>';
@@ -198,7 +221,12 @@ try {
               echo '<article class="comentario resposta-comentario">'
                 . '<header><p><strong>' . $nomeDonoResposta . '</strong></p><p>Publicado em: ' . $dataResposta . '</p></header>'
                 . '<section><p>' . nl2br($conteudoResposta) . '</p></section>';
-              if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_id'] !== $idDonoResposta) {
+              if (isset($_SESSION['usuario_id']) && $_SESSION['usuario_id'] === $idDonoResposta) {
+                echo '<footer><button type="button" data-editar-comentario data-id="' . (int) $respostaComentario->getId()
+                  . '" data-conteudo="' . htmlspecialchars($respostaComentario->getConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                  . '">Editar</button> <button type="button" data-excluir-comentario data-id="'
+                  . (int) $respostaComentario->getId() . '">Excluir</button></footer>';
+              } else {
                 echo '<footer><button type="button" data-denunciar data-tipo="comentario" data-id="'
                   . (int) $respostaComentario->getId() . '">Denunciar comentário</button></footer>';
               }
@@ -243,6 +271,65 @@ try {
 </script>
 <script src="../../assets/js/global/denuncias.js"></script>
 <script>
+  $("#avaliarProjeto").on("click", async function() {
+    const nota = $("input[name=estrela]:checked").val();
+    const mensagem = $("#mensagem-avaliacao");
+    if (!nota) {
+      mensagem.text("Selecione uma nota de 1 a 5.");
+      return;
+    }
+    try {
+      const response = await fetch("../../backend/controladores/avaliarProjeto.php", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          csrf_token: <?php echo json_encode($csrfToken); ?>,
+          projeto_id: <?php echo $idProjeto; ?>,
+          nota: Number(nota)
+        })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.sucesso) throw new Error(data.mensagem || "Não foi possível salvar a avaliação.");
+      mensagem.text(data.mensagem);
+      setTimeout(() => location.reload(), 500);
+    } catch (erro) {
+      mensagem.text(erro.message || "Não foi possível salvar a avaliação.");
+    }
+  });
+
+  async function gerenciarComentario(acao, id, conteudo = null) {
+    const response = await fetch("../../backend/controladores/gerenciarComentario.php", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        csrf_token: <?php echo json_encode($csrfToken); ?>,
+        acao, id, conteudo
+      })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.sucesso) throw new Error(data.mensagem || "Não foi possível concluir a operação.");
+    location.reload();
+  }
+
+  $("[data-editar-comentario]").on("click", async function() {
+    const conteudo = prompt("Novo comentário:", $(this).data("conteudo"));
+    if (conteudo === null) return;
+    try {
+      await gerenciarComentario("editar", Number($(this).data("id")), conteudo);
+    } catch (erro) {
+      alert(erro.message);
+    }
+  });
+
+  $("[data-excluir-comentario]").on("click", async function() {
+    if (!confirm("Excluir este comentário?")) return;
+    try {
+      await gerenciarComentario("excluir", Number($(this).data("id")));
+    } catch (erro) {
+      alert(erro.message);
+    }
+  });
+
   $("#publicarComentario").on("click", async function() {
     const texto = $("#comentario").val().trim();
     const mensagem = $("#mensagem-comentario");
