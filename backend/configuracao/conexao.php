@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('UTC');
+
 require_once __DIR__ . '/ambiente.php';
 carregarAmbiente();
 
@@ -23,5 +25,9 @@ if ($conn === false) {
 
 if (!mysqli_set_charset($conn, 'utf8mb4')) {
     throw new RuntimeException('Não foi possível configurar a codificação do banco de dados.');
+}
+
+if (!mysqli_query($conn, "SET time_zone = '+00:00'")) {
+    throw new RuntimeException('Não foi possível configurar o fuso horário do banco de dados.');
 }
 ?>

@@ -5,6 +5,13 @@ const inputImagemPerfil = document.getElementById("imagem-perfil");
 const imagemAvatarPerfil = document.getElementById("avatar-imagem");
 const inicialAvatarPerfil = document.getElementById("avatar-inicial");
 const mensagemImagemPerfil = document.getElementById("mensagem-imagem");
+const areaSeguranca = document.getElementById("area-seguranca");
+const acessoSeguranca = document.getElementById("acesso-seguranca");
+const campoSenhaAtual = formularioPerfil.elements.namedItem("senha_atual");
+const dialogoSenha = document.getElementById("dialogo-senha");
+const formularioConfirmacaoSenha = document.getElementById("form-confirmar-senha");
+const campoConfirmacaoSenha = document.getElementById("senha-confirmacao");
+const mensagemConfirmacaoSenha = document.getElementById("mensagem-confirmacao-senha");
 let fotoPerfilAtual = null;
 
 function mostrarMensagemPerfil(texto, erro = false) {
@@ -58,8 +65,71 @@ async function enviarPerfil(acao) {
     return resultado;
 }
 
+function abrirDialogoSenha() {
+    mensagemConfirmacaoSenha.textContent = "";
+    campoConfirmacaoSenha.value = "";
+    dialogoSenha.showModal();
+    campoConfirmacaoSenha.focus();
+}
+
+function bloquearAreaSeguranca() {
+    areaSeguranca.hidden = true;
+    acessoSeguranca.hidden = false;
+    campoSenhaAtual.value = "";
+    formularioPerfil.elements.namedItem("nova_senha").value = "";
+    formularioPerfil.elements.namedItem("confirmar_senha").value = "";
+}
+
+document.getElementById("abrir-seguranca").addEventListener("click", abrirDialogoSenha);
+document.getElementById("bloquear-seguranca").addEventListener("click", bloquearAreaSeguranca);
+document.getElementById("cancelar-confirmacao-senha").addEventListener("click", () => dialogoSenha.close());
+dialogoSenha.addEventListener("close", () => {
+    campoConfirmacaoSenha.value = "";
+});
+
+formularioConfirmacaoSenha.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const botaoConfirmar = formularioConfirmacaoSenha.querySelector('button[type="submit"]');
+    const senhaConfirmada = campoConfirmacaoSenha.value;
+    const dados = new FormData();
+    dados.set("csrf_token", formularioPerfil.elements.namedItem("csrf_token").value);
+    dados.set("acao", "verificar_senha");
+    dados.set("senha_atual", senhaConfirmada);
+    botaoConfirmar.disabled = true;
+    campoConfirmacaoSenha.disabled = true;
+    mensagemConfirmacaoSenha.textContent = "Verificando senha...";
+
+    try {
+        const resposta = await fetch(endpointPerfil, { method: "POST", body: dados });
+        const resultado = await resposta.json();
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem || "Não foi possível confirmar a senha.");
+        }
+
+        campoSenhaAtual.value = senhaConfirmada;
+        campoConfirmacaoSenha.value = "";
+        areaSeguranca.hidden = false;
+        acessoSeguranca.hidden = true;
+        mensagemConfirmacaoSenha.textContent = "";
+        dialogoSenha.close();
+    } catch (erro) {
+        mensagemConfirmacaoSenha.textContent = erro.message;
+    } finally {
+        botaoConfirmar.disabled = false;
+        campoConfirmacaoSenha.disabled = false;
+        if (mensagemConfirmacaoSenha.textContent) {
+            campoConfirmacaoSenha.focus();
+        }
+    }
+});
+
 formularioPerfil.addEventListener("submit", async (evento) => {
     evento.preventDefault();
+    if (!campoSenhaAtual.value) {
+        abrirDialogoSenha();
+        return;
+    }
+
     const novaSenha = formularioPerfil.elements.namedItem("nova_senha").value;
     const confirmarSenha = formularioPerfil.elements.namedItem("confirmar_senha").value;
     if (novaSenha !== confirmarSenha) {
@@ -72,9 +142,7 @@ formularioPerfil.addEventListener("submit", async (evento) => {
     try {
         const resultado = await enviarPerfil("editar");
         mostrarMensagemPerfil(resultado.mensagem);
-        formularioPerfil.elements.namedItem("senha_atual").value = "";
-        formularioPerfil.elements.namedItem("nova_senha").value = "";
-        formularioPerfil.elements.namedItem("confirmar_senha").value = "";
+        bloquearAreaSeguranca();
     } catch (erro) {
         mostrarMensagemPerfil(erro.message, true);
     } finally {
@@ -83,6 +151,11 @@ formularioPerfil.addEventListener("submit", async (evento) => {
 });
 
 document.getElementById("excluir_conta").addEventListener("click", async () => {
+    if (!campoSenhaAtual.value) {
+        abrirDialogoSenha();
+        return;
+    }
+
     if (!window.confirm("A exclusão da conta é permanente. Deseja continuar?")) {
         return;
     }

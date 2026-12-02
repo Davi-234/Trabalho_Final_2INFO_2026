@@ -13,24 +13,54 @@ if ($idProjeto === false || $idProjeto < 1) {
   http_response_code(404);
   exit('Projeto não encontrado.');
 }
-$projetoService->registrarVisualizacao($idProjeto);
 $obj = $projetoService->buscar($idProjeto);
 if ($obj === null) {
   http_response_code(404);
   exit('Projeto não encontrado.');
 }
 
-$curtidas = 0;
+$usuarioId = isset($_SESSION['usuario_id']) && is_int($_SESSION['usuario_id'])
+  ? $_SESSION['usuario_id']
+  : null;
+$visitanteHash = hash(
+  'sha256',
+  $usuarioId !== null ? 'usuario:' . $usuarioId : 'sessao:' . session_id()
+);
+$visualizacoesPersistentes = $projetoService->registrarVisualizacao($idProjeto, $visitanteHash);
+if ($visualizacoesPersistentes === null) {
+  if (!isset($_SESSION['visualizacoes_projeto']) || !is_array($_SESSION['visualizacoes_projeto'])) {
+    $_SESSION['visualizacoes_projeto'] = [];
+  }
+  if (!isset($_SESSION['visualizacoes_projeto'][$visitanteHash][$idProjeto])) {
+    if (!(new ProjetoDAO())->aumentarVisualizacoes($idProjeto)) {
+      throw new RuntimeException('Não foi possível registrar a visualização do projeto.');
+    }
+    $_SESSION['visualizacoes_projeto'][$visitanteHash][$idProjeto] = true;
+  }
+}
+$obj = $projetoService->buscar($idProjeto);
+if ($obj === null) {
+  http_response_code(404);
+  exit('Projeto não encontrado.');
+}
+
+$curtidaProjetoDAO = new CurtidaProjetoDAO();
+$curtidasDisponiveis = $curtidaProjetoDAO->tabelaDisponivel();
+$curtidas = $curtidasDisponiveis ? $curtidaProjetoDAO->contarCurtidasPorProjeto($idProjeto) : null;
+$usuarioCurtiu = $curtidasDisponiveis && $usuarioId !== null
+  && $curtidaProjetoDAO->usuarioCurtiuProjeto($idProjeto, $usuarioId);
 $favoritos = 0;
 $mediaAvaliacao = 0.0;
-$avaliacao_usuario = null;
+$notaDoUsuario = null;
+$fusoHorarioExibicao = new DateTimeZone('America/Sao_Paulo');
 try {
   $avaliacoes = (new AvaliacaoService(new AvaliacaoDAO()))->listarAvaliacoesDoProjeto($idProjeto);
   $somaAvaliacoes = 0;
   foreach ($avaliacoes as $a) {
     $somaAvaliacoes += $a->pegarNota();
-    if ($a->pegarCurtida()) $curtidas++;
-    if ($a->pegarUsuario()->pegarId() === $_SESSION['usuario_id']) $avaliacao_usuario = $a;
+    if ($usuarioId !== null && $a->pegarUsuario()->pegarId() === $usuarioId) {
+      $notaDoUsuario = $a->pegarNota();
+    }
   }
   if ($avaliacoes !== []) $mediaAvaliacao = round($somaAvaliacoes / count($avaliacoes), 1);
 } catch (Exception $ex) {
@@ -70,7 +100,10 @@ try {
     <nav>
       <ul>
         <li><a href="../usuario/home.php">Home</a></li>
-        <li><a href="explorar.html">Explorar</a></li>
+        <li><a href="explorar.php">Explorar</a></li>
+        <?php if (($_SESSION['usuario_tipo'] ?? null) === 'adm'): ?>
+          <li><a href="../admin/analise_denuncias.html">Painel de denúncias</a></li>
+        <?php endif; ?>
       </ul>
     </nav>
   </header>
@@ -130,7 +163,20 @@ try {
         <div id="interacoes-container">
           <!-- Curtida -->
           <div id="curtir">
-            <button type="button" id="coracao" <?php if ($avaliacao_usuario != null and $avaliacao_usuario->pegarCurtida()) echo "class=\"coracao\"" ?>php></button>
+            <?php if (!$curtidasDisponiveis): ?>
+              <button type="button" id="coracao" aria-label="Curtidas indisponíveis" disabled></button>
+            <?php elseif ($usuarioId === null): ?>
+              <a href="../entrada/login.html" id="coracao" aria-label="Entre na sua conta para curtir"
+                title="Entre na sua conta para curtir"></a>
+            <?php else: ?>
+              <button
+                type="button"
+                id="coracao"
+                class="<?= $usuarioCurtiu ? 'coracao' : '' ?>"
+                aria-label="<?= $usuarioCurtiu ? 'Remover curtida' : 'Curtir projeto' ?>"
+                aria-pressed="<?= $usuarioCurtiu ? 'true' : 'false' ?>"></button>
+            <?php endif; ?>
+            <p id="mensagem-curtida" role="status" aria-live="polite"></p>
           </div>
 
           <!-- Avaliação -->
@@ -138,19 +184,17 @@ try {
             <form>
               <div class="rating">
                 <?php
-                echo ("<input type=\"radio\" name=\"estrela\" id=\"estrela5\" value=\"5\" />" .
-                  "<label for=\"estrela5\">★</label>" .
-                  "<input type=\"radio\" name=\"estrela\" id=\"estrela4\" value=\"4\" />" .
-                  "<label for=\"estrela4\">★</label>" .
-                  "<input type=\"radio\" name=\"estrela\" id=\"estrela3\" value=\"3\" />" .
-                  "<label for=\"estrela3\">★</label>" .
-                  "<input type=\"radio\" name=\"estrela\" id=\"estrela2\" value=\"2\" />" .
-                  "<label for=\"estrela2\">★</label>" .
-                  "<input type=\"radio\" name=\"estrela\" id=\"estrela1\" value=\"1\" />" .
-                  "<label for=\"estrela1\">★</label>");
+                for ($estrela = 5; $estrela >= 1; $estrela--) {
+                  $selecionada = $notaDoUsuario === $estrela ? ' checked' : '';
+                  echo '<input type="radio" name="estrela" id="estrela' . $estrela
+                    . '" value="' . $estrela . '"' . $selecionada . ' />'
+                    . '<label for="estrela' . $estrela . '">★</label>';
+                }
                 ?>
               </div>
-              <button type="button" id="avaliarProjeto">Avaliar</button>
+              <button type="button" id="avaliarProjeto">
+                <?= $notaDoUsuario !== null ? 'Atualizar avaliação' : 'Avaliar' ?>
+              </button>
               <p>Avaliação média: <?= htmlspecialchars((string) $mediaAvaliacao, ENT_QUOTES, 'UTF-8') ?>/5</p>
               <p id="mensagem-avaliacao" role="status" aria-live="polite"></p>
             </form>
@@ -165,7 +209,7 @@ try {
           </div>
           <div id="estatisticas">
             <p>Visualizações: <?php echo $obj->pegarVisualizacoes(); ?></p>
-            <p>Curtidas: <?php echo $curtidas; ?></p>
+            <p>Curtidas: <span id="quantidade-curtidas"><?= $curtidas ?? 'indisponíveis' ?></span></p>
           </div>
         </div>
       </section>
@@ -198,11 +242,25 @@ try {
             $idDonoComentario = $coment->pegarDono()->pegarId();
             $nomeDonoComentario = htmlspecialchars($coment->pegarDono()->pegarNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             $conteudoComentario = htmlspecialchars($coment->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $dataComentario = htmlspecialchars($coment->pegarDataPostagem()->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
+            $dataComentarioObjeto = clone $coment->pegarDataPostagem();
+            $dataComentarioObjeto->setTimezone($fusoHorarioExibicao);
+            $dataComentario = htmlspecialchars($dataComentarioObjeto->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
             echo '<article class="comentario">'
               . '<header><p><strong>' . $nomeDonoComentario . '</strong></p><p>Publicado em: ' . $dataComentario . '</p></header>'
-              . '<section><p>' . nl2br($conteudoComentario) . '</p></section>'
-              . '<footer><nav><ul>';
+              . '<section><p>' . nl2br($conteudoComentario) . '</p>';
+            $idComentario = (int) $coment->pegarId();
+            if ($usuarioId !== null) {
+              echo '<form class="form-resposta" id="form-resposta-' . $idComentario
+                . '" data-form-resposta data-id="' . $idComentario . '" hidden>'
+                . '<label for="texto-resposta-' . $idComentario . '">Sua resposta</label>'
+                . '<textarea id="texto-resposta-' . $idComentario
+                . '" maxlength="500" required></textarea>'
+                . '<div><button type="submit">Publicar resposta</button>'
+                . '<button type="button" data-cancelar-resposta>Cancelar</button></div>'
+                . '<p data-mensagem-resposta role="status" aria-live="polite"></p>'
+                . '</form>';
+            }
+            echo '</section><footer><nav><ul>';
             if (isset($_SESSION['usuario_id']) && $_SESSION['usuario_id'] === $idDonoComentario) {
               echo '<li><button type="button" data-editar-comentario data-id="' . (int) $coment->pegarId()
                 . '" data-conteudo="' . htmlspecialchars($coment->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
@@ -214,13 +272,22 @@ try {
               echo '<li><button type="button" data-denunciar data-tipo="comentario" data-id="'
                 . (int) $coment->pegarId() . '">Denunciar comentário</button></li>';
             }
-            echo '<li><a href="#">Responder</a></li></ul></nav></footer>';
+            if ($usuarioId !== null) {
+              echo '<li><button type="button" data-responder data-formulario="form-resposta-' . $idComentario
+                . '" aria-controls="form-resposta-' . $idComentario
+                . '" aria-expanded="false">Responder</button></li>';
+            } else {
+              echo '<li><a href="../entrada/login.html">Entre para responder</a></li>';
+            }
+            echo '</ul></nav></footer>';
 
             foreach ($coment->pegarFilhos() as $respostaComentario) {
               $idDonoResposta = $respostaComentario->pegarDono()->pegarId();
               $nomeDonoResposta = htmlspecialchars($respostaComentario->pegarDono()->pegarNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
               $conteudoResposta = htmlspecialchars($respostaComentario->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-              $dataResposta = htmlspecialchars($respostaComentario->pegarDataPostagem()->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
+              $dataRespostaObjeto = clone $respostaComentario->pegarDataPostagem();
+              $dataRespostaObjeto->setTimezone($fusoHorarioExibicao);
+              $dataResposta = htmlspecialchars($dataRespostaObjeto->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
               echo '<article class="comentario resposta-comentario">'
                 . '<header><p><strong>' . $nomeDonoResposta . '</strong></p><p>Publicado em: ' . $dataResposta . '</p></header>'
                 . '<section><p>' . nl2br($conteudoResposta) . '</p></section>';
@@ -268,9 +335,41 @@ try {
 </body>
 <script src="../../assets/js/jquery.js"></script>
 <script>
-  $("#coracao").on("click", function() {
-    $(this).toggleClass("coracao")
-  });
+  if ($("#coracao").is("button:enabled")) {
+    $("#coracao").on("click", async function() {
+      const botao = $(this);
+      const mensagem = $("#mensagem-curtida");
+      const curtir = botao.attr("aria-pressed") !== "true";
+      botao.prop("disabled", true);
+      mensagem.text("");
+
+      try {
+        const resposta = await fetch("../../backend/controladores/curtirProjeto.php", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            csrf_token: <?= json_encode($csrfToken) ?>,
+            projeto_id: <?= json_encode($idProjeto) ?>,
+            curtir
+          })
+        });
+        const dados = await resposta.json();
+        if (!resposta.ok || !dados.sucesso) {
+          throw new Error(dados.mensagem || "Não foi possível atualizar a curtida.");
+        }
+
+        botao
+          .toggleClass("coracao", dados.curtiu)
+          .attr("aria-pressed", String(dados.curtiu))
+          .attr("aria-label", dados.curtiu ? "Remover curtida" : "Curtir projeto");
+        $("#quantidade-curtidas").text(dados.curtidas);
+      } catch (erro) {
+        mensagem.text(erro.message || "Não foi possível atualizar a curtida.");
+      } finally {
+        botao.prop("disabled", false);
+      }
+    });
+  }
 </script>
 <script src="../../assets/js/global/denuncias.js"></script>
 <script>
@@ -298,6 +397,67 @@ try {
     } catch (erro) {
       mensagem.text(erro.message || "Não foi possível salvar a avaliação.");
     }
+  });
+
+  document.querySelectorAll("[data-responder]").forEach(botao => {
+    botao.addEventListener("click", () => {
+      const formulario = document.getElementById(botao.dataset.formulario);
+      if (!formulario) return;
+
+      formulario.hidden = !formulario.hidden;
+      botao.setAttribute("aria-expanded", String(!formulario.hidden));
+      if (!formulario.hidden) {
+        formulario.querySelector("textarea").focus();
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-cancelar-resposta]").forEach(botao => {
+    botao.addEventListener("click", () => {
+      const formulario = botao.closest("[data-form-resposta]");
+      formulario.reset();
+      formulario.hidden = true;
+      formulario.querySelector("[data-mensagem-resposta]").textContent = "";
+      document.querySelector(`[data-formulario="${formulario.id}"]`)
+        .setAttribute("aria-expanded", "false");
+    });
+  });
+
+  document.querySelectorAll("[data-form-resposta]").forEach(formulario => {
+    formulario.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      const texto = formulario.querySelector("textarea").value.trim();
+      const mensagem = formulario.querySelector("[data-mensagem-resposta]");
+      const botaoEnviar = formulario.querySelector('button[type="submit"]');
+      if (!texto) {
+        mensagem.textContent = "Escreva uma resposta antes de publicar.";
+        return;
+      }
+
+      botaoEnviar.disabled = true;
+      mensagem.textContent = "Publicando resposta...";
+      try {
+        const resposta = await fetch("../../backend/controladores/postarComentario.php", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            csrf_token: <?= json_encode($csrfToken) ?>,
+            id_p: <?= json_encode($idProjeto) ?>,
+            resposta: texto,
+            comentario_pai_id: Number(formulario.dataset.id)
+          })
+        });
+        const dados = await resposta.json();
+        if (!resposta.ok || !dados.sucesso) {
+          throw new Error(dados.mensagem || "Não foi possível publicar a resposta.");
+        }
+        location.reload();
+      } catch (erro) {
+        mensagem.textContent = erro.message || "Não foi possível publicar a resposta.";
+      } finally {
+        botaoEnviar.disabled = false;
+      }
+    });
   });
 
   async function gerenciarComentario(acao, id, conteudo = null) {

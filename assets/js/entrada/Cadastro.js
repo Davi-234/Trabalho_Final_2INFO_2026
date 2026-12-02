@@ -1,4 +1,5 @@
 const form = document.getElementById("form-cadastro");
+const mensagemCadastro = document.getElementById("mensagem-cadastro");
 
 const sections = Array.from(
     form.querySelectorAll("section")
@@ -12,6 +13,13 @@ const progressBar =
     document.getElementById("progress-bar");
 
 let etapaAtual = 0;
+
+function mostrarMensagemCadastro(texto, erro = false) {
+    mensagemCadastro.textContent = texto;
+    mensagemCadastro.hidden = texto === "";
+    mensagemCadastro.classList.toggle("erro", erro);
+    mensagemCadastro.classList.toggle("sucesso", texto !== "" && !erro);
+}
 
 function atualizarProgresso() {
 
@@ -329,7 +337,7 @@ document
         }
     );
 
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
 
     event.preventDefault();
 
@@ -353,25 +361,38 @@ form.addEventListener("submit", event => {
     }
 
     const formData = new FormData(form);
+    const botaoCadastrar = form.querySelector('button[type="submit"]');
+    let cadastroConcluido = false;
+    mostrarMensagemCadastro("");
+    botaoCadastrar.disabled = true;
 
-    fetch('../../backend/controladores/cadastro.php', {
-        method: 'POST',
-        body: formData
-    })
-        .then(response => response.json())
-        .then(data => {
-            if (!data.sucesso) {
-                alert('Erro no cadastro: ' + data.mensagem);
-                return;
-            }
-
-            alert(data.mensagem);
-            window.location.href = "login.html";
-        })
-        .catch(error => {
-            console.error('Erro na requisição:', error);
-            alert('Ocorreu um problema ao tentar conectar com o servidor. Tente novamente mais tarde.');
+    try {
+        const response = await fetch('../../backend/controladores/cadastro.php', {
+            method: 'POST',
+            body: formData
         });
+        const data = await response.json();
+
+        if (!response.ok || !data.sucesso) {
+            throw new Error(data.mensagem || "Não foi possível concluir o cadastro.");
+        }
+
+        cadastroConcluido = true;
+        mostrarMensagemCadastro(data.mensagem || "Cadastro concluído. Redirecionando para o login.");
+        window.setTimeout(() => {
+            window.location.href = "login.html";
+        }, 900);
+    } catch (error) {
+        console.error('Erro na requisição:', error);
+        const mensagemErro = error instanceof TypeError || error instanceof SyntaxError
+            ? "Ocorreu um problema ao tentar conectar com o servidor. Tente novamente mais tarde."
+            : error.message || "Não foi possível concluir o cadastro.";
+        mostrarMensagemCadastro(mensagemErro, true);
+    } finally {
+        if (!cadastroConcluido) {
+            botaoCadastrar.disabled = false;
+        }
+    }
 }
 );
 

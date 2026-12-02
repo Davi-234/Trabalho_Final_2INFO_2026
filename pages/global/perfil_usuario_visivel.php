@@ -1,3 +1,8 @@
+<?php
+require_once __DIR__ . '/../../backend/seguranca/sessao.php';
+iniciarSessaoProtegida();
+$ehAdministrador = ($_SESSION['usuario_tipo'] ?? null) === 'adm';
+?>
 <!-- Essa página aparece para o usuário que está vendo o perfil de outro usuário -->
 <!DOCTYPE html>
 <html lang="en">
@@ -32,7 +37,10 @@
         <nav>
             <ul>
                 <li><a href="../usuario/home.php">Home</a></li>
-                <li><a href="explorar.html">Explorar</a></li>
+                <li><a href="explorar.php">Explorar</a></li>
+                <?php if ($ehAdministrador): ?>
+                    <li><a href="../admin/analise_denuncias.html">Painel de denúncias</a></li>
+                <?php endif; ?>
             </ul>
         </nav>
     </header>

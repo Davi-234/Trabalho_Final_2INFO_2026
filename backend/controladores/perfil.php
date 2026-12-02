@@ -107,6 +107,10 @@ try {
 		responderPerfil(403, ['sucesso' => false, 'mensagem' => 'A senha atual está incorreta.']);
 	}
 
+	if ($acao === 'verificar_senha') {
+		responderPerfil(200, ['sucesso' => true, 'mensagem' => 'Senha confirmada.']);
+	}
+
 	if ($acao === 'excluir') {
 		$usuarioService->apagar($usuario);
 		$_SESSION = [];

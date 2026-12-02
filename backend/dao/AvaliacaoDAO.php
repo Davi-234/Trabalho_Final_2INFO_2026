@@ -12,10 +12,12 @@ class AvaliacaoDAO
         $stmt = $conn->prepare(
             'INSERT INTO avaliacao (nota, data_criacao, projeto_id, usuario_id)
              VALUES (?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE nota = VALUES(nota), data_criacao = VALUES(data_criacao)'
+             ON DUPLICATE KEY UPDATE
+                nota = VALUES(nota),
+                data_criacao = VALUES(data_criacao)'
         );
         if (!$stmt) {
-            return false;
+            throw new RuntimeException('Não foi possível preparar a avaliação.');
         }
 
         $nota = $avaliacao->pegarNota();
@@ -23,9 +25,25 @@ class AvaliacaoDAO
         $projetoId = $avaliacao->pegarProjeto()->pegarId();
         $usuarioId = $avaliacao->pegarUsuario()->pegarId();
         $stmt->bind_param('isii', $nota, $data, $projetoId, $usuarioId);
-        $ok = $stmt->execute();
+        try {
+            $ok = $stmt->execute();
+        } catch (mysqli_sql_exception $erro) {
+            $duplicada = $erro->getCode() === 1062;
+            $stmt->close();
+            if ($duplicada) {
+                return false;
+            }
+            throw $erro;
+        }
+        $duplicada = !$ok && $stmt->errno === 1062;
         $stmt->close();
-        return $ok;
+        if ($duplicada) {
+            return false;
+        }
+        if (!$ok) {
+            throw new RuntimeException('Não foi possível salvar a avaliação.');
+        }
+        return true;
     }
 
     public function listarAvaliacoesDoProjeto(int $identificador_proj): ?array

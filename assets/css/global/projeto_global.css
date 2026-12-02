@@ -104,6 +104,7 @@ Coração feito com pseudo-elementos
 #curtir #coracao {
     margin-top: 10px;
     margin-left: 50px;
+    display: inline-block;
 
     background: none;
     border: none;
@@ -112,6 +113,7 @@ Coração feito com pseudo-elementos
 
     font-size: 2.5rem;
     color: var(--text-secondary);
+    text-decoration: none;
 
     transition: 0.3s;
 }
@@ -125,6 +127,15 @@ Coração feito com pseudo-elementos
 #curtir #coracao:hover {
     color: var(--danger);
     transform: scale(1.2);
+}
+
+#curtir #coracao:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+#mensagem-curtida:empty {
+    display: none;
 }
 
 /* ===================== AVALIAÇÃO ===================== */
@@ -315,6 +326,82 @@ Design inovador:
     margin-top: 10px;
 }
 
+.comentario button[data-responder] {
+    padding: 0;
+    color: var(--accent);
+    background: transparent;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.comentario button[data-responder]:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
+.form-resposta {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.form-resposta[hidden] {
+    display: none;
+}
+
+.form-resposta label {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.form-resposta textarea {
+    width: 100%;
+    min-height: 84px;
+    resize: vertical;
+    padding: 10px 12px;
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+}
+
+.form-resposta textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.form-resposta > div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.form-resposta button {
+    padding: 8px 12px;
+    color: white;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.form-resposta button[data-cancelar-resposta] {
+    color: var(--text-primary);
+    background: transparent;
+    border-color: var(--border);
+}
+
+.form-resposta button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.form-resposta [data-mensagem-resposta]:empty {
+    display: none;
+}
+
 .comentario a {
     color: var(--accent);
     font-size: 0.85rem;
@@ -346,4 +433,111 @@ Design inovador:
 
 #nome_dono_projeto:hover {
     color: var(--accent);
+}
+
+#dialogo-denuncia {
+    width: min(520px, calc(100% - 32px));
+    max-width: none;
+    max-height: calc(100% - 32px);
+    margin: auto;
+    padding: 0;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+}
+
+#dialogo-denuncia::backdrop {
+    background: rgba(5, 10, 18, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+#formulario-denuncia {
+    display: grid;
+    gap: 16px;
+    padding: 26px;
+}
+
+#formulario-denuncia h2 {
+    margin: 0;
+    font-size: 1.4rem;
+}
+
+#formulario-denuncia label {
+    margin-bottom: -10px;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+}
+
+#formulario-denuncia textarea {
+    width: 100%;
+    min-height: 130px;
+    resize: vertical;
+    padding: 12px 14px;
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font: inherit;
+}
+
+#formulario-denuncia textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+#formulario-denuncia > div {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+#formulario-denuncia button {
+    min-width: 120px;
+    padding: 10px 16px;
+    color: white;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+#formulario-denuncia button:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+#formulario-denuncia button[data-fechar-denuncia] {
+    color: var(--text-primary);
+    background: transparent;
+    border-color: var(--border);
+}
+
+#formulario-denuncia button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+#mensagem-denuncia:empty,
+#mensagem-envio-denuncia:empty {
+    display: none;
+}
+
+@media (max-width: 480px) {
+    #formulario-denuncia {
+        padding: 20px;
+    }
+
+    #formulario-denuncia > div {
+        flex-direction: column-reverse;
+    }
+
+    #formulario-denuncia button {
+        width: 100%;
+    }
 }

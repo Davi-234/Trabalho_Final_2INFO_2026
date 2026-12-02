@@ -1,4 +1,12 @@
 const form = document.getElementById("form-login");
+const mensagemLogin = document.getElementById("mensagem-login");
+const botaoLogin = form.querySelector('button[type="submit"]');
+
+function mostrarMensagemLogin(texto, erro = false) {
+    mensagemLogin.textContent = texto;
+    mensagemLogin.hidden = texto === "";
+    mensagemLogin.classList.toggle("erro", erro);
+}
 
 form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -6,6 +14,9 @@ form.addEventListener("submit", async event => {
     if (!form.reportValidity()) {
         return;
     }
+
+    mostrarMensagemLogin("");
+    botaoLogin.disabled = true;
 
     try {
         const response = await fetch('../../backend/controladores/login.php', {
@@ -15,14 +26,15 @@ form.addEventListener("submit", async event => {
         const data = await response.json();
 
         if (!response.ok || !data.sucesso) {
-            alert('Erro no login: ' + data.mensagem);
+            mostrarMensagemLogin(data.mensagem || "Não foi possível entrar na conta.", true);
             return;
         }
 
-        alert(data.mensagem);
         window.location.href = "../usuario/home.php";
     } catch (error) {
         console.error('Erro na requisição:', error);
-        alert('Ocorreu um problema ao tentar conectar com o servidor. Tente novamente mais tarde.');
+        mostrarMensagemLogin("Ocorreu um problema ao tentar conectar com o servidor. Tente novamente mais tarde.", true);
+    } finally {
+        botaoLogin.disabled = false;
     }
 });

@@ -71,11 +71,13 @@ class ProjetoService
         return $this->projetoDAO->buscarProjetoPublico($linkRepositorio);
     }
 
-    public function registrarVisualizacao(int $projetoId): void
+    public function registrarVisualizacao(int $projetoId, string $visitanteHash): ?bool
     {
-        if ($projetoId < 1 || !$this->projetoDAO->aumentarVisualizacoes($projetoId)) {
-            throw new RuntimeException('Não foi possível registrar a visualização do projeto.');
+        if ($projetoId < 1 || !preg_match('/^[a-f0-9]{64}$/', $visitanteHash)) {
+            throw new InvalidArgumentException('Dados de visualização inválidos.');
         }
+
+        return $this->projetoDAO->registrarVisualizacaoUnica($projetoId, $visitanteHash);
     }
 
     /**

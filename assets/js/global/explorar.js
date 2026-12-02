@@ -11,6 +11,18 @@ const campoInverter = document.getElementById('inverter');
 const campoNivel = document.getElementById('nivel');
 const campoStatus = document.getElementById('status');
 const campoTecnologias = document.getElementById('tecnologias');
+const botaoFiltros = document.getElementById('toggle-filtros');
+const containerFiltros = document.getElementById('filtros-container');
+const secaoResultados = document.getElementById('resultados');
+
+botaoFiltros.addEventListener('click', () => {
+    const abrirFiltros = botaoFiltros.getAttribute('aria-expanded') !== 'true';
+
+    containerFiltros.hidden = !abrirFiltros;
+    botaoFiltros.setAttribute('aria-expanded', String(abrirFiltros));
+    botaoFiltros.textContent = abrirFiltros ? 'Ocultar filtros' : 'Mostrar filtros';
+    secaoResultados.classList.toggle('filtros-abertos', abrirFiltros);
+});
 
 async function carregarPagina(pagina = 1) {
     paginaAtual = pagina;
@@ -81,6 +93,7 @@ function renderizarProjetos(projetos) {
         const rodape = document.createElement('footer');
         const metricas = document.createElement('ul');
         metricas.append(
+            criarMetrica('Curtidas', projeto.curtidas ?? 'indisponíveis'),
             criarMetrica('Visualizações', projeto.views),
             criarMetrica('Comentários', projeto.comentarios)
         );

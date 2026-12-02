@@ -12,41 +12,23 @@ function escaparHtml(valor) {
     return elemento.innerHTML;
 }
 
+function formatarDataHora(data) {
+    const dataUtc = new Date(`${data.replace(' ', 'T')}Z`);
+    return dataUtc.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+}
+
 async function respostaAdmin(url, opcoes = {}) {
     const resposta = await fetch(url, { credentials: 'same-origin', ...opcoes });
     const dados = await resposta.json();
     if (!resposta.ok) {
-        if (resposta.status === 401 || resposta.status === 403) {
-            window.location.href = 'adm.html';
+        if (resposta.status === 401) {
+            window.location.href = '../entrada/login.html';
+        } else if (resposta.status === 403) {
+            window.location.href = '../usuario/home.php';
         }
         throw new Error(dados.erro || dados.mensagem || 'Não foi possível concluir a operação.');
     }
     return dados;
-}
-
-const formularioLogin = document.querySelector('#login-box form');
-if (formularioLogin) {
-    formularioLogin.addEventListener('submit', async evento => {
-        evento.preventDefault();
-        if (!formularioLogin.reportValidity()) return;
-
-        const mensagem = document.getElementById('mensagem-login-admin');
-        mostrarMensagem(mensagem, '');
-        try {
-            const resposta = await fetch('../../backend/controladores/loginAdmin.php', {
-                method: 'POST',
-                body: new FormData(formularioLogin),
-                credentials: 'same-origin'
-            });
-            const dados = await resposta.json();
-            if (!resposta.ok || !dados.sucesso) {
-                throw new Error(dados.mensagem || 'Não foi possível entrar.');
-            }
-            window.location.href = 'analise_denuncias.html';
-        } catch (erro) {
-            mostrarMensagem(mensagem, erro.message);
-        }
-    });
 }
 
 const listaDenuncias = document.getElementById('lista-denuncias');
@@ -85,7 +67,7 @@ if (listaDenuncias) {
                     <p><strong>Denunciante:</strong> ${escaparHtml(denuncia.denunciante)}</p>
                     <p><strong>Autor do conteúdo:</strong> ${escaparHtml(denuncia.autor_alvo)}</p>
                     <p><strong>Motivo:</strong> ${escaparHtml(denuncia.motivo)}</p>
-                    <p><strong>Data:</strong> ${escaparHtml(new Date(denuncia.data.replace(' ', 'T')).toLocaleString('pt-BR'))}</p>
+                    <p><strong>Data:</strong> ${escaparHtml(formatarDataHora(denuncia.data))}</p>
                     <div class="acoes-denuncia">
                         <a href="denuncia_descricao.html?id=${encodeURIComponent(denuncia.id)}">Ver detalhes</a>
                         <button type="button" data-acao="concordar" data-id="${denuncia.id}">Concordar e remover</button>
@@ -163,7 +145,7 @@ if (detalheDenuncia) {
             document.getElementById('motivo-denuncia').textContent = denuncia.motivo;
             document.getElementById('detalhes-alvo').textContent = denuncia.detalhes_alvo || 'Conteúdo não disponível.';
             document.getElementById('data-denuncia').textContent =
-                new Date(denuncia.data.replace(' ', 'T')).toLocaleString('pt-BR');
+                formatarDataHora(denuncia.data);
             if (denuncia.status === 'removida') {
                 detalheDenuncia.querySelectorAll('button[data-acao]').forEach(botao => {
                     botao.disabled = true;

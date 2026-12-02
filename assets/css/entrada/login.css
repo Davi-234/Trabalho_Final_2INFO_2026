@@ -17,7 +17,7 @@ main {
 Card principal
 */
 #login-box {
-    background-color: var(--bg-card);
+    background-color: var(--bg-secondary);
 
     padding: 30px;
     border-radius: 12px;
@@ -95,6 +95,16 @@ Card principal
     min-height: 1.25em;
     color: #ff6b6b;
     font-size: 0.9rem;
+}
+
+.mensagem-formulario {
+    margin: 0;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.mensagem-formulario.erro {
+    color: var(--danger);
 }
 
 

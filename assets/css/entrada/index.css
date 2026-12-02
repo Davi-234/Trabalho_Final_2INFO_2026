@@ -40,7 +40,7 @@
     padding: 25px;
     border-radius: 10px;
 
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--border);
 
     /* Transição suave */
     transition: 0.3s;
@@ -70,7 +70,7 @@
     font-size: 0.9rem;
     color: var(--text-secondary);
 
-    border-top: 1px solid var(--border-color);
+    border-top: 1px solid var(--border);
 }
 
 /*=======================RESPONSIVIDADE=============================*/

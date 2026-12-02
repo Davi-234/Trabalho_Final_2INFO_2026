@@ -36,6 +36,18 @@ if ($idProjeto === false || $idProjeto === null || $idProjeto < 1 || !is_string(
     responderComentario(400, ['sucesso' => false, 'mensagem' => 'Dados do comentário inválidos.']);
 }
 
+$comentarioPaiId = null;
+$comentarioPaiInformado = $dados['comentario_pai_id'] ?? null;
+if ($comentarioPaiInformado !== null) {
+    $comentarioPaiIdValidado = is_int($comentarioPaiInformado) || is_string($comentarioPaiInformado)
+        ? filter_var($comentarioPaiInformado, FILTER_VALIDATE_INT)
+        : false;
+    if ($comentarioPaiIdValidado === false || $comentarioPaiIdValidado < 1) {
+        responderComentario(400, ['sucesso' => false, 'mensagem' => 'Comentário respondido inválido.']);
+    }
+    $comentarioPaiId = (int) $comentarioPaiIdValidado;
+}
+
 $conteudo = trim($conteudo);
 $quantidadeCaracteres = preg_match_all('/./us', $conteudo);
 if (
@@ -63,8 +75,23 @@ try {
         responderComentario(404, ['sucesso' => false, 'mensagem' => 'Projeto não encontrado ou não está público.']);
     }
 
-    $comentario = new Comentario($usuario, $conteudo, $projeto);
-    (new ComentarioService(new ComentarioDAO()))->adicionar($comentario);
+    $comentarioService = new ComentarioService(new ComentarioDAO());
+    $comentarioPai = null;
+    if ($comentarioPaiId !== null) {
+        $comentarioPai = $comentarioService->buscar($comentarioPaiId);
+        if (
+            $comentarioPai === null
+            || $comentarioPai->pegarProjeto()->pegarId() !== $idProjeto
+        ) {
+            responderComentario(404, ['sucesso' => false, 'mensagem' => 'Comentário não encontrado neste projeto.']);
+        }
+        if ($comentarioPai->pegarPai() !== null) {
+            responderComentario(422, ['sucesso' => false, 'mensagem' => 'Responda a um comentário principal.']);
+        }
+    }
+
+    $comentario = new Comentario($usuario, $conteudo, $projeto, $comentarioPai);
+    $comentarioService->adicionar($comentario);
 
     registrarAtividade('comentario_publicado', $_SESSION['usuario_id'], 'projeto', $idProjeto);
     responderComentario(201, ['sucesso' => true, 'mensagem' => 'Comentário publicado.']);

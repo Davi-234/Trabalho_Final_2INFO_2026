@@ -18,7 +18,7 @@ main {
     width: 100%;
     max-width: 750px;
 
-    background-color: var(--bg-card);
+    background-color: var(--bg-secondary);
 
     padding: 30px;
     border-radius: 12px;
@@ -41,6 +41,20 @@ main {
     font-size: 0.9rem;
     color: var(--text-secondary);
     margin-bottom: 20px;
+}
+
+.mensagem-formulario {
+    margin: 12px 0 0;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.mensagem-formulario.erro {
+    color: var(--danger);
+}
+
+.mensagem-formulario.sucesso {
+    color: var(--success);
 }
 
 /* ===================== FORM ===================== */

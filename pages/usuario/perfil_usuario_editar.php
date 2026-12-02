@@ -43,7 +43,10 @@ $csrfToken = pegarTokenDeSeguranca();
         <nav>
             <ul>
                 <li><a href="home.php">Home</a></li>
-                <li><a href="../global/explorar.html">Explorar</a></li>
+                <li><a href="../global/explorar.php">Explorar</a></li>
+                <?php if (($_SESSION['usuario_tipo'] ?? null) === 'adm'): ?>
+                    <li><a href="../admin/analise_denuncias.html">Painel de denúncias</a></li>
+                <?php endif; ?>
             </ul>
         </nav>
     </header>
@@ -83,17 +86,20 @@ $csrfToken = pegarTokenDeSeguranca();
                 </fieldset>
             </section>
 
-            <section>
-                <fieldset>
-                    <legend>Confirmação de segurança</legend>
-                    <label for="senha_atual">Senha atual:</label>
-                    <input type="password" id="senha_atual" name="senha_atual" autocomplete="current-password" required>
-                    <label for="nova_senha">Nova senha (opcional):</label>
-                    <input type="password" id="nova_senha" name="nova_senha" autocomplete="new-password">
-                    <label for="confirmar_senha">Confirmar nova senha:</label>
-                    <input type="password" id="confirmar_senha" name="confirmar_senha" autocomplete="new-password">
-                </fieldset>
+            <input type="hidden" id="senha_atual" name="senha_atual">
+            <section id="acesso-seguranca" aria-describedby="descricao-acesso-seguranca">
+                <h2>Segurança</h2>
+                <p id="descricao-acesso-seguranca">Confirme sua senha para acessar as opções de segurança.</p>
+                <button type="button" class="btn" id="abrir-seguranca">Acessar segurança</button>
             </section>
+            <fieldset id="area-seguranca" hidden>
+                <legend>Segurança</legend>
+                <label for="nova_senha">Nova senha (opcional):</label>
+                <input type="password" id="nova_senha" name="nova_senha" autocomplete="new-password">
+                <label for="confirmar_senha">Confirmar nova senha:</label>
+                <input type="password" id="confirmar_senha" name="confirmar_senha" autocomplete="new-password">
+                <button type="button" class="btn" id="bloquear-seguranca">Bloquear segurança</button>
+            </fieldset>
 
             <section id="btns_alterar" style="gap: 5px;">
                 <button type="submit" class="btn ocultar_btn ocultos" id="salvar_perfil">Salvar alterações</button>
@@ -102,6 +108,20 @@ $csrfToken = pegarTokenDeSeguranca();
             </section>
         </form>
     </main>
+
+    <dialog id="dialogo-senha" aria-labelledby="titulo-dialogo-senha">
+        <form id="form-confirmar-senha">
+            <h2 id="titulo-dialogo-senha">Confirmar senha</h2>
+            <p>Digite sua senha atual para acessar as opções de segurança.</p>
+            <label for="senha-confirmacao">Senha atual:</label>
+            <input type="password" id="senha-confirmacao" autocomplete="current-password" required>
+            <p id="mensagem-confirmacao-senha" role="status" aria-live="polite"></p>
+            <div class="acoes-dialogo-senha">
+                <button type="submit" class="btn">Confirmar</button>
+                <button type="button" class="btn" id="cancelar-confirmacao-senha">Cancelar</button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- FOOTER -->
     <footer id="footer">

@@ -2,9 +2,102 @@
 
 require_once __DIR__ . '/../modelos/model.php';
 require_once __DIR__ . '/../configuracao/conexao.php';
+require_once __DIR__ . '/CurtidaProjetoDAO.php';
 
 class ProjetoDAO
 {
+    public function registrarVisualizacaoUnica(int $projetoId, string $visitanteHash): ?bool
+    {
+        global $conn;
+
+        if ($projetoId <= 0 || !preg_match('/^[a-f0-9]{64}$/', $visitanteHash)) {
+            throw new InvalidArgumentException('Dados de visualização inválidos.');
+        }
+
+        try {
+            $stmt = $conn->prepare(
+                'INSERT INTO projeto_visualizacao (projeto_id, visitante_hash)
+                 VALUES (?, ?)'
+            );
+        } catch (mysqli_sql_exception $erro) {
+            if ($erro->getCode() === 1146) {
+                return null;
+            }
+            throw $erro;
+        }
+        if (!$stmt) {
+            if ($conn->errno === 1146) {
+                return null;
+            }
+            throw new RuntimeException('Não foi possível preparar o registro da visualização.');
+        }
+
+        $stmt->bind_param('is', $projetoId, $visitanteHash);
+        $transacaoIniciada = false;
+        try {
+            if (!$conn->begin_transaction()) {
+                throw new RuntimeException('Não foi possível iniciar o registro da visualização.');
+            }
+            $transacaoIniciada = true;
+            try {
+                $inserido = $stmt->execute();
+            } catch (mysqli_sql_exception $erro) {
+                if ($erro->getCode() === 1062) {
+                    $conn->rollback();
+                    $transacaoIniciada = false;
+                    $stmt->close();
+                    $stmt = null;
+                    return false;
+                }
+                throw $erro;
+            }
+
+            if (!$inserido) {
+                $duplicado = $stmt->errno === 1062;
+                $stmt->close();
+                $stmt = null;
+                $conn->rollback();
+                $transacaoIniciada = false;
+                if ($duplicado) {
+                    return false;
+                }
+                throw new RuntimeException('Não foi possível registrar a visualização.');
+            }
+            $stmt->close();
+            $stmt = null;
+
+            $stmt = $conn->prepare(
+                'UPDATE projeto
+                 SET views = views + 1
+                 WHERE id = ? AND visibilidade = 1'
+            );
+            if (!$stmt) {
+                throw new RuntimeException('Não foi possível atualizar as visualizações.');
+            }
+            $stmt->bind_param('i', $projetoId);
+            if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+                $stmt->close();
+                $stmt = null;
+                throw new RuntimeException('Não foi possível atualizar as visualizações.');
+            }
+            $stmt->close();
+            $stmt = null;
+            if (!$conn->commit()) {
+                throw new RuntimeException('Não foi possível concluir o registro da visualização.');
+            }
+            $transacaoIniciada = false;
+            return true;
+        } catch (Throwable $erro) {
+            if ($stmt instanceof mysqli_stmt) {
+                $stmt->close();
+            }
+            if ($transacaoIniciada) {
+                $conn->rollback();
+            }
+            throw $erro;
+        }
+    }
+
     public function aumentarVisualizacoes(int $projetoId): bool
     {
         global $conn;
@@ -72,6 +165,7 @@ class ProjetoDAO
     ): array {
         $filtros = $this->criarFiltrosPublicos($busca, $nivel, $status, $tecnologias);
         $total = $this->contarProjetosPublicos($filtros);
+        $curtidasDisponiveis = (new CurtidaProjetoDAO())->tabelaDisponivel();
 
         $porPagina = 10;
         $totalPaginas = max(1, (int) ceil($total / $porPagina));
@@ -83,13 +177,15 @@ class ProjetoDAO
             $porPagina,
             $offset,
             $ordenar,
-            $inverter
+            $inverter,
+            $curtidasDisponiveis
         );
 
         return [
             'projetos' => $projetos,
             'pagina' => $pagina,
             'totalPaginas' => $totalPaginas,
+            'curtidasDisponiveis' => $curtidasDisponiveis,
         ];
     }
 
@@ -176,7 +272,8 @@ class ProjetoDAO
         int $porPagina,
         int $offset,
         string $ordenar,
-        bool $inverter
+        bool $inverter,
+        bool $curtidasDisponiveis
     ): array {
         global $conn;
 
@@ -193,15 +290,27 @@ class ProjetoDAO
         $direcao = $inverter ? 'ASC' : 'DESC';
         $valoresPagina = [...$filtros['valores'], $porPagina, $offset];
         $tiposPagina = $filtros['tipos'] . 'ii';
+        $selectCurtidas = $curtidasDisponiveis
+            ? 'COALESCE(cp.curtidas, 0) AS curtidas'
+            : 'NULL AS curtidas';
+        $joinCurtidas = $curtidasDisponiveis
+            ? 'LEFT JOIN (
+                    SELECT projeto_id, COUNT(*) AS curtidas
+                    FROM curtida_projeto
+                    GROUP BY projeto_id
+                ) cp ON cp.projeto_id = p.id'
+            : '';
 
         $sql = "SELECT
                     p.id,
                     p.nome,
                     p.descricao,
                     p.views,
+                    {$selectCurtidas},
                     COALESCE(c.comentarios, 0) AS comentarios,
                     COALESCE(a.avaliacao, 0) AS avaliacao
                 FROM projeto p
+                {$joinCurtidas}
                 LEFT JOIN (
                     SELECT projeto_id, COUNT(*) AS comentarios
                     FROM comentario
@@ -243,6 +352,7 @@ class ProjetoDAO
             'nome' => $linha['nome'],
             'descricao' => $linha['descricao'],
             'views' => (int) $linha['views'],
+            'curtidas' => $linha['curtidas'] === null ? null : (int) $linha['curtidas'],
             'comentarios' => (int) $linha['comentarios'],
             'avaliacao' => round((float) $linha['avaliacao'], 1),
         ];

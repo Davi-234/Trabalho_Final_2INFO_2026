@@ -33,7 +33,7 @@ sudo docker compose up -d
 
 O contêiner mantém os dados em um volume Docker separado; não remova esse volume se quiser preservá-los.
 
-5. Importe `documentacao/BancoDeDados/scripts/criação_BancoDeDados_Mysql.sql` para o MySQL do contêiner. Você pode conectar pelo MySQL Workbench em `127.0.0.1`, porta `3307`, usando o usuário `root` e `MYSQL_ROOT_PASSWORD` do `.env`. O banco MySQL do contêiner começa vazio; isso não altera o conteúdo do MariaDB. O script cria a restrição que impede nomes de projetos repetidos para o mesmo usuário.
+5. Importe `documentacao/BancoDeDados/scripts/criação_BancoDeDados_Mysql.sql` para o MySQL do contêiner. Você pode conectar pelo MySQL Workbench em `127.0.0.1`, porta `3307`, usando o usuário `root` e `MYSQL_ROOT_PASSWORD` do `.env`. O banco MySQL do contêiner começa vazio; isso não altera o conteúdo do MariaDB. O script cria a restrição que impede nomes de projetos repetidos para o mesmo usuário e as tabelas de curtidas e visualizações únicas. Para um banco existente, execute `documentacao/BancoDeDados/scripts/adicionar_curtidas_projetos.sql`; sem essa atualização, Explorar continua listando projetos, mas a contagem real de curtidas não fica disponível e as visualizações só são deduplicadas na sessão atual.
 
    Esse arquivo cria o esquema completo para um banco novo. Em um banco que já existe, `CREATE TABLE IF NOT EXISTS` não adiciona colunas às tabelas antigas; faça backup antes de qualquer alteração manual no esquema.
 
@@ -45,7 +45,7 @@ php -S localhost:8000 router.php
 
 O roteador bloqueia o acesso HTTP aos arquivos ocultos, como `.env`. Use-o sempre ao iniciar o servidor PHP embutido. Para parar o MySQL sem apagar seus dados, use `sudo docker compose stop`.
 
-Para acessar o painel em `pages/admin/adm.html`, a conta precisa ter `tipo = 'adm'` na tabela `usuario`. Você pode promover uma conta existente no MySQL:
+Para acessar o painel em `pages/admin/analise_denuncias.html`, entre pelo login normal em `pages/entrada/login.html` com uma conta que tenha `tipo = 'adm'` na tabela `usuario`. Você pode promover uma conta existente no MySQL:
 
 ```sql
 UPDATE usuario SET tipo = 'adm' WHERE email = 'seu-email@exemplo.com';

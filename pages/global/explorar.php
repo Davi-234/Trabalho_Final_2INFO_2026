@@ -1,3 +1,11 @@
+<?php
+require_once __DIR__ . '/../../backend/seguranca/sessao.php';
+iniciarSessaoProtegida();
+
+$usuarioLogado = isset($_SESSION['usuario_id']) && is_int($_SESSION['usuario_id']);
+$ehAdministrador = ($_SESSION['usuario_tipo'] ?? null) === 'adm';
+$csrfToken = $usuarioLogado ? pegarTokenDeSeguranca() : '';
+?>
 <!doctype html>
 <html lang="pt-BR">
 
@@ -40,11 +48,21 @@
 
     <nav>
       <ul>
-        <li>
-          <a href="../usuario/home.php">
-            Voltar para Home
-          </a>
-        </li>
+        <li><a href="../usuario/home.php">Home</a></li>
+        <?php if ($ehAdministrador): ?>
+          <li><a href="../admin/analise_denuncias.html">Painel de denúncias</a></li>
+        <?php endif; ?>
+        <?php if ($usuarioLogado): ?>
+          <li>
+            <form action="../../backend/controladores/logout.php" method="post">
+              <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+              <button type="submit">Sair</button>
+            </form>
+          </li>
+        <?php else: ?>
+          <li><a href="../entrada/login.html">Login</a></li>
+          <li><a href="../entrada/cadastro.html">Cadastro</a></li>
+        <?php endif; ?>
       </ul>
     </nav>
 
@@ -74,17 +92,19 @@
 
         <form action="#" method="get">
 
-          <label for="palavra-chave">
-            Buscar
-          </label>
+          <label for="palavra-chave" class="visually-hidden">Buscar projetos</label>
 
-          <input type="text" id="palavra-chave" name="q" placeholder="Digite palavras-chave...">
+          <input type="text" id="palavra-chave" name="q" placeholder="Busque por projeto, tecnologia ou palavra-chave...">
 
           <button type="submit">
             Pesquisar
           </button>
 
         </form>
+
+        <button type="button" id="toggle-filtros" aria-controls="filtros-container" aria-expanded="false">
+          Mostrar filtros
+        </button>
 
       </div>
 
@@ -100,7 +120,7 @@
 
         <!-- ================= FILTROS ================= -->
 
-        <div id="filtros-container">
+        <div id="filtros-container" hidden>
 
           <div id="filtros">
 

@@ -44,11 +44,13 @@ try {
     $avaliacao = new Avaliacao($nota, $projeto, $usuario);
     (new AvaliacaoService(new AvaliacaoDAO()))->salvar($avaliacao);
     registrarAtividade('projeto_avaliado', $_SESSION['usuario_id'], 'projeto', $projetoId);
-    responderAvaliacao(200, ['sucesso' => true, 'mensagem' => 'Avaliação salva.']);
+    responderAvaliacao(200, ['sucesso' => true, 'mensagem' => 'Avaliação salva ou atualizada.']);
 } catch (JsonException) {
     responderAvaliacao(400, ['sucesso' => false, 'mensagem' => 'Os dados enviados são inválidos.']);
 } catch (InvalidArgumentException $erro) {
     responderAvaliacao(422, ['sucesso' => false, 'mensagem' => $erro->getMessage()]);
+} catch (DomainException $erro) {
+    responderAvaliacao(409, ['sucesso' => false, 'mensagem' => $erro->getMessage()]);
 } catch (Throwable $erro) {
     error_log($erro->getMessage());
     responderAvaliacao(500, ['sucesso' => false, 'mensagem' => 'Não foi possível salvar a avaliação.']);

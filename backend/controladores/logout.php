@@ -11,7 +11,6 @@ if (
     exit('Solicitação inválida.');
 }
 
-$eraAdministrador = ($_SESSION['usuario_tipo'] ?? null) === 'adm';
 $usuarioId = isset($_SESSION['usuario_id']) && is_int($_SESSION['usuario_id'])
     ? $_SESSION['usuario_id']
     : null;
@@ -31,8 +30,5 @@ if (ini_get('session.use_cookies')) {
 }
 
 session_destroy();
-$destino = $eraAdministrador
-    ? '../../pages/admin/adm.html'
-    : '../../pages/entrada/login.html';
-header('Location: ' . $destino, true, 303);
+header('Location: ../../index.html', true, 303);
 exit;

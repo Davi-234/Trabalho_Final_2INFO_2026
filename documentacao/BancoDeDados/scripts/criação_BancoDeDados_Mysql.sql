@@ -105,6 +105,43 @@ CREATE TABLE IF NOT EXISTS `dev_share`.`avaliacao` (
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb3;
 
+-- -----------------------------------------------------
+-- Table `dev_share`.`curtida_projeto`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `dev_share`.`curtida_projeto` (
+  `projeto_id` INT NOT NULL,
+  `usuario_id` INT NOT NULL,
+  `data_criacao` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`projeto_id`, `usuario_id`),
+  INDEX `fk_curtida_usuario_idx` (`usuario_id` ASC) VISIBLE,
+  CONSTRAINT `fk_curtida_projeto_projeto`
+    FOREIGN KEY (`projeto_id`)
+    REFERENCES `dev_share`.`projeto` (`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_curtida_projeto_usuario`
+    FOREIGN KEY (`usuario_id`)
+    REFERENCES `dev_share`.`usuario` (`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE)
+ENGINE = InnoDB
+DEFAULT CHARACTER SET = utf8mb3;
+
+-- -----------------------------------------------------
+-- Table `dev_share`.`projeto_visualizacao`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `dev_share`.`projeto_visualizacao` (
+  `projeto_id` INT NOT NULL,
+  `visitante_hash` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `data_criacao` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`projeto_id`, `visitante_hash`),
+  CONSTRAINT `fk_visualizacao_projeto`
+    FOREIGN KEY (`projeto_id`)
+    REFERENCES `dev_share`.`projeto` (`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE)
+ENGINE = InnoDB
+DEFAULT CHARACTER SET = utf8mb3;
 
 -- -----------------------------------------------------
 -- Table `dev_share`.`comentario`

@@ -1,12 +1,54 @@
+main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px clamp(18px, 4vw, 48px);
+    grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+#usuario {
+    position: sticky;
+    top: 20px;
+    padding: 24px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+}
+
+#boas-vindas {
+    align-items: flex-start;
+    margin-bottom: 24px;
+    text-align: left;
+}
+
+#boas-vindas h2 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+#boas-vindas p {
+    justify-content: flex-start;
+    margin-top: 8px;
+    text-align: left;
+}
+
+#acoes-usuario {
+    gap: 9px;
+}
+
 .filtro-denuncia {
     width: 100%;
-    padding: 12px;
+    padding: 11px 14px;
     color: var(--text-primary);
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
     border-radius: 8px;
     text-align: left;
+    font-weight: 600;
     cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .filtro-denuncia.ativo,
@@ -15,25 +57,74 @@
     color: var(--accent);
 }
 
+.filtro-denuncia.ativo {
+    background: color-mix(in srgb, var(--accent) 12%, var(--bg-secondary));
+    box-shadow: inset 3px 0 var(--accent);
+}
+
+.filtro-denuncia:focus-visible,
+.acoes-denuncia button:focus-visible,
+.acoes-denuncia a:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    outline-offset: 2px;
+}
+
+#denuncias {
+    min-width: 0;
+    padding: 26px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+}
+
 .cabecalho-denuncias p,
 .mensagem-admin {
     color: var(--text-secondary);
 }
 
+.cabecalho-denuncias {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.cabecalho-denuncias h2 {
+    margin: 0;
+}
+
+.cabecalho-denuncias p {
+    max-width: 420px;
+    margin: 0;
+    text-align: right;
+    font-size: 0.9rem;
+}
+
 #lista-denuncias {
     display: grid;
-    gap: 16px;
+    gap: 14px;
 }
 
 .denuncia-admin-card {
-    padding: 20px;
-    background: var(--bg-secondary);
+    padding: 20px 22px;
+    background: var(--bg-tertiary);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 12px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.denuncia-admin-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
 }
 
 .denuncia-admin-card h3 {
     margin-bottom: 8px;
+    font-size: 1.05rem;
 }
 
 .denuncia-admin-card p {
@@ -44,6 +135,7 @@
 .acoes-denuncia {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
     margin-top: 16px;
 }
@@ -58,7 +150,32 @@ header form button {
     color: white;
     background: var(--accent);
     text-decoration: none;
+    font: inherit;
+    font-size: 0.9rem;
     cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.acoes-denuncia a:hover,
+.acoes-denuncia button:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    transform: translateY(-1px);
+}
+
+.acoes-denuncia button[data-acao="concordar"] {
+    background: var(--danger);
+    border-color: var(--danger);
+}
+
+#denuncia footer button[data-acao="concordar"] {
+    background: var(--danger);
+    border-color: var(--danger);
+}
+
+.acoes-denuncia button[data-acao="concordar"]:hover:not(:disabled),
+#denuncia footer button[data-acao="concordar"]:hover:not(:disabled) {
+    filter: brightness(0.9);
 }
 
 .acoes-denuncia .acao-secundaria,
@@ -78,6 +195,14 @@ header form button {
     display: none;
 }
 
+.mensagem-admin:not(:empty) {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
 #detalhes-alvo {
     overflow-wrap: anywhere;
     white-space: pre-wrap;
@@ -86,10 +211,31 @@ header form button {
 @media (max-width: 700px) {
     main {
         grid-template-columns: 1fr;
+        gap: 18px;
     }
 
     #usuario {
+        position: static;
+        padding: 20px;
         border-right: 0;
-        border-bottom: 1px solid var(--border);
+    }
+
+    #denuncias {
+        padding: 20px;
+    }
+
+    .cabecalho-denuncias {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .cabecalho-denuncias p {
+        text-align: left;
+    }
+
+    .acoes-denuncia a,
+    .acoes-denuncia button {
+        flex: 1 1 160px;
+        text-align: center;
     }
 }

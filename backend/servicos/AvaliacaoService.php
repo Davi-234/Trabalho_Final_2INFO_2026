@@ -13,17 +13,14 @@ class AvaliacaoService {
 
     public function adicionar(Avaliacao $avaliacao): void
     {
-        $this->conferirNota($avaliacao);
-        if (!($this->avaliacaoDAO->adicionar($avaliacao))) {
-            throw new RuntimeException('Não foi possível avaliar esse projeto.');
-        }
+        $this->salvar($avaliacao);
     }
 
     public function salvar(Avaliacao $avaliacao): void
     {
         $this->conferirNota($avaliacao);
         if (!$this->avaliacaoDAO->salvar($avaliacao)) {
-            throw new RuntimeException('Não foi possível salvar a avaliação.');
+            throw new DomainException('Você já avaliou este projeto.');
         }
     }
 

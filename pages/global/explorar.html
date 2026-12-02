@@ -74,17 +74,19 @@
 
         <form action="#" method="get">
 
-          <label for="palavra-chave">
-            Buscar
-          </label>
+          <label for="palavra-chave" class="visually-hidden">Buscar projetos</label>
 
-          <input type="text" id="palavra-chave" name="q" placeholder="Digite palavras-chave...">
+          <input type="text" id="palavra-chave" name="q" placeholder="Busque por projeto, tecnologia ou palavra-chave...">
 
           <button type="submit">
             Pesquisar
           </button>
 
         </form>
+
+        <button type="button" id="toggle-filtros" aria-controls="filtros-container" aria-expanded="false">
+          Mostrar filtros
+        </button>
 
       </div>
 
@@ -100,7 +102,7 @@
 
         <!-- ================= FILTROS ================= -->
 
-        <div id="filtros-container">
+        <div id="filtros-container" hidden>
 
           <div id="filtros">
 

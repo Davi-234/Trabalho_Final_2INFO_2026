@@ -66,6 +66,9 @@ if (is_string($fotoPerfil) && preg_match('/\Aassets\/images\/perfil_[a-f0-9]{32}
     <nav>
       <ul>
         <li><a href="../global/explorar.php">Explorar Projetos</a></li>
+        <?php if (($_SESSION['usuario_tipo'] ?? null) === 'adm'): ?>
+          <li><a href="../admin/analise_denuncias.html">Painel de denúncias</a></li>
+        <?php endif; ?>
         <li>
           <form id="logout-form" action="../../backend/controladores/logout.php" method="post">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">

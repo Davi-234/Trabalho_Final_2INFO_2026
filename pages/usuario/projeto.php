@@ -35,6 +35,10 @@ $csrfToken = pegarTokenDeSeguranca();
     <nav>
       <ul>
         <li><a href="home.php">Home</a></li>
+        <li><a href="../global/explorar.php">Explorar</a></li>
+        <?php if (($_SESSION['usuario_tipo'] ?? null) === 'adm'): ?>
+          <li><a href="../admin/analise_denuncias.html">Painel de denúncias</a></li>
+        <?php endif; ?>
       </ul>
     </nav>
   </header>
