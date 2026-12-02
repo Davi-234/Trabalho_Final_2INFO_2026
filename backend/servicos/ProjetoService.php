@@ -91,6 +91,15 @@ class ProjetoService
     }
 
     /**
+     * Lista os projetos públicos de um usuário para a visualização de perfil.
+     */
+    public function listarProjetosPublicosDoUsuario(int $usuarioId): array
+    {
+        $this->conferirId($usuarioId, 'Conta');
+        return $this->projetoDAO->listarProjetosPublicosDoUsuario($usuarioId);
+    }
+
+    /**
      * Busca um projeto somente se projeto e usuário forem os IDs informados.
      * Retorna null se não existir ou não pertencer à conta.
      */

@@ -1,17 +1,65 @@
 <?php
-// Perfil público preenchido com dados vindos da sessão e das consultas PHP.
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
+require_once __DIR__ . '/../../backend/dao/dao.php';
+require_once __DIR__ . '/../../backend/servicos/service.php';
+
 iniciarSessaoProtegida();
 $ehAdministrador = ($_SESSION['usuario_tipo'] ?? null) === 'adm';
+$idPerfil = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+if ($idPerfil === false || $idPerfil < 1) {
+    http_response_code(404);
+    exit('Perfil não encontrado.');
+}
+
+$usuario = (new UsuarioDAO())->buscar($idPerfil);
+if ($usuario === null) {
+    http_response_code(404);
+    exit('Perfil não encontrado.');
+}
+
+$projetos = (new ProjetoService(new ProjetoDAO()))->listarProjetosPublicosDoUsuario($idPerfil);
+$totalVisualizacoes = 0;
+$totalCurtidas = 0;
+$curtidasDisponiveis = (new CurtidaProjetoDAO())->tabelaDisponivel();
+foreach ($projetos as $projeto) {
+    $totalVisualizacoes += $projeto['views'];
+    if ($projeto['curtidas'] === null) {
+        $curtidasDisponiveis = false;
+    } else {
+        $totalCurtidas += $projeto['curtidas'];
+    }
+}
+
+$escapar = static fn(string $valor): string => htmlspecialchars($valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$renderizarLink = static function (?string $url) use ($escapar): string {
+    if ($url === null || trim($url) === '') {
+        return 'Não informado';
+    }
+
+    $partes = parse_url($url);
+    if (
+        filter_var($url, FILTER_VALIDATE_URL) === false ||
+        !is_array($partes) ||
+        !in_array(strtolower($partes['scheme'] ?? ''), ['http', 'https'], true)
+    ) {
+        return $escapar($url);
+    }
+
+    $urlEscapada = $escapar($url);
+    return '<a href="' . $urlEscapada . '" target="_blank" rel="noopener noreferrer">' . $urlEscapada . '</a>';
+};
+$inicialPerfil = preg_match('/^./u', $usuario->pegarNome(), $correspondencia)
+    ? $correspondencia[0]
+    : '?';
 ?>
 <!-- Essa página aparece para o usuário que está vendo o perfil de outro usuário -->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Perfil Fulano</title>
+    <title>Perfil de <?= $escapar($usuario->pegarNome()) ?></title>
     <link rel="stylesheet" href="../../assets/css/utilidades/estilo_principal.css">
     <link rel="stylesheet" href="../../assets/css/utilidades/tela_modal.css">
     <link rel="stylesheet" href="../../assets/css/usuario/perfil_estilos/perfil_usuario.css">
@@ -49,33 +97,31 @@ $ehAdministrador = ($_SESSION['usuario_tipo'] ?? null) === 'adm';
     <main>
         <aside class="dados">
             <section id="foto_perfil">
-                <label for="adicionar_Foto_Perfil">
-                    <div id="perfil-icone">
-                        <div id="perfil_icone_head"></div>
-                        <div id="perfil_icone_body"></div>
-                    </div>
-                </label>
+                <div id="avatar-circulo">
+                    <?php if ($usuario->pegarFotoPerfil() !== null): ?>
+                        <img id="avatar-imagem" src="../../<?= $escapar($usuario->pegarFotoPerfil()) ?>" alt="Foto de perfil de <?= $escapar($usuario->pegarNome()) ?>">
+                    <?php else: ?>
+                        <span id="avatar-inicial" aria-hidden="true"><?= $escapar($inicialPerfil) ?></span>
+                    <?php endif; ?>
+                </div>
             </section>
 
             <section id="dados_pessoais_perfil">
                 <fieldset>
                     <legend>Dados Pessoais:</legend>
                     <label for="name">Nome:</label>
-                    <input type="text" id="name" name="name" disabled>
+                    <input type="text" id="name" name="name" value="<?= $escapar($usuario->pegarNome()) ?>" disabled>
                     <label for="email">E-mail:</label>
-                    <input type="text" id="email" name="email" disabled>
+                    <input type="text" id="email" name="email" value="<?= $escapar($usuario->pegarEmail()) ?>" disabled>
                 </fieldset>
             </section>
 
             <section id="dados_contato_perfil">
                 <fieldset>
                     <legend>Contatos:</legend>
-                    <label for="link_git">GitHub:</label>
-                    <input type="text" id="link_git" link_git="name" disabled>
-                    <label for="linkedin">Linkedin:</label>
-                    <input type="text" id="linkedin" name="linkedin" disabled>
-                    <label for="lattes">Lattes:</label>
-                    <input type="text" id="lattes" name="lattes" disabled>
+                    <p>GitHub: <?= $renderizarLink($usuario->pegarPerfilGithub()) ?></p>
+                    <p>LinkedIn: <?= $renderizarLink($usuario->pegarPerfilLinkedin()) ?></p>
+                    <p>Lattes: <?= $renderizarLink($usuario->pegarPerfilLattes()) ?></p>
                 </fieldset>
             </section>
         </aside>
@@ -86,50 +132,42 @@ $ehAdministrador = ($_SESSION['usuario_tipo'] ?? null) === 'adm';
                     <legend>Dados dos Projetos:</legend>
                     <dl id="dados_totais_projetos">
                         <dt>
-                            <label for="link_git">Projetos:</label>
-                            <input type="text" id="link_git" link_git="name" disabled>
+                            <label for="total-projetos">Projetos públicos:</label>
+                            <input type="text" id="total-projetos" value="<?= count($projetos) ?>" disabled>
                         </dt>
                         <dt>
-                            <label for="linkedin">Curtidas:</label>
-                            <input type="text" id="linkedin" name="linkedin" disabled>
+                            <label for="total-curtidas">Curtidas:</label>
+                            <input type="text" id="total-curtidas" value="<?= $curtidasDisponiveis ? $totalCurtidas : 'Indisponíveis' ?>" disabled>
                         </dt>
                         <dt>
-                            <label for="views">Visualizações:</label>
-                            <input type="text" id="views" name="views" disabled>
+                            <label for="total-views">Visualizações:</label>
+                            <input type="text" id="total-views" value="<?= $totalVisualizacoes ?>" disabled>
                         </dt>
                     </dl>
 
                     <div id="lista_projetos">
-                        <article class="projeto">
-                            <header>
-                                <h3><a href="projeto.html" class="titulo">Sistema de Controle de Tarefas</a></h3>
-                            </header>
-
-                            <section>
-                                <p class="descricao">
-                                    Aplicação web para gerenciamento de tarefas com autenticação
-                                    de usuários e armazenamento em banco de dados.
-                                </p>
-                            </section>
-
-                            <footer>
-                                <ul>
-                                    <li class="Curtidas">Curtidas: 120</li>
-                                    <li class="viws">Visualizações: 540</li>
-                                    <li class="avaliacao">
-                                        <ul style="gap:1px;">
-                                            <li>Avaliação:</li>
-                                            <li class="estrela-moderna"></li>
-                                            <li class="estrela-moderna"></li>
-                                            <li class="estrela-moderna"></li>
-                                            <li class="estrela-moderna"></li>
-                                            <li class="estrela-moderna desativada"></li>
+                        <?php if ($projetos === []): ?>
+                            <p>Este usuário ainda não possui projetos públicos.</p>
+                        <?php else: ?>
+                            <?php foreach ($projetos as $projeto): ?>
+                                <article class="projeto">
+                                    <header>
+                                        <h3><a href="projeto.php?id=<?= $projeto['id'] ?>" class="titulo"><?= $escapar($projeto['nome']) ?></a></h3>
+                                    </header>
+                                    <section>
+                                        <p class="descricao"><?= nl2br($escapar($projeto['descricao'])) ?></p>
+                                    </section>
+                                    <footer>
+                                        <ul>
+                                            <li class="Curtidas">Curtidas: <?= $projeto['curtidas'] ?? 'Indisponíveis' ?></li>
+                                            <li class="viws">Visualizações: <?= $projeto['views'] ?></li>
+                                            <li class="avaliacao">Avaliação: <?= number_format($projeto['avaliacao'], 1, ',', '.') ?>/5</li>
+                                            <li class="comentarios">Comentários: <?= $projeto['comentarios'] ?></li>
                                         </ul>
-                                    </li>
-                                    <li class="comentarios">Comentários: 32</li>
-                                </ul>
-                            </footer>
-                        </article>
+                                    </footer>
+                                </article>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
                 </fieldset>
             </section>

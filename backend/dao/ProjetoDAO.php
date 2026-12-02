@@ -396,6 +396,76 @@ class ProjetoDAO
     }
 
     /**
+     * Lista os dados resumidos dos projetos públicos de um usuário.
+     */
+    public function listarProjetosPublicosDoUsuario(int $usuarioId): array
+    {
+        global $conn;
+
+        $curtidasDisponiveis = (new CurtidaProjetoDAO())->tabelaDisponivel();
+        $selectCurtidas = $curtidasDisponiveis
+            ? 'COALESCE(cp.curtidas, 0) AS curtidas'
+            : 'NULL AS curtidas';
+        $joinCurtidas = $curtidasDisponiveis
+            ? 'LEFT JOIN (
+                    SELECT projeto_id, COUNT(*) AS curtidas
+                    FROM curtida_projeto
+                    GROUP BY projeto_id
+                ) cp ON cp.projeto_id = p.id'
+            : '';
+
+        $stmt = $conn->prepare(
+            "SELECT
+                p.id,
+                p.nome,
+                p.descricao,
+                p.views,
+                {$selectCurtidas},
+                COALESCE(c.comentarios, 0) AS comentarios,
+                COALESCE(a.avaliacao, 0) AS avaliacao
+             FROM projeto p
+             {$joinCurtidas}
+             LEFT JOIN (
+                SELECT projeto_id, COUNT(*) AS comentarios
+                FROM comentario
+                GROUP BY projeto_id
+             ) c ON c.projeto_id = p.id
+             LEFT JOIN (
+                SELECT projeto_id, AVG(nota) AS avaliacao
+                FROM avaliacao
+                GROUP BY projeto_id
+             ) a ON a.projeto_id = p.id
+             WHERE p.usuario_id = ? AND p.visibilidade = 1
+             ORDER BY p.data_criacao DESC, p.id DESC"
+        );
+        if (!$stmt) {
+            throw new RuntimeException('Não foi possível preparar a listagem dos projetos públicos.');
+        }
+
+        $stmt->bind_param('i', $usuarioId);
+        if (!$stmt->execute()) {
+            $stmt->close();
+            throw new RuntimeException('Não foi possível carregar os projetos públicos.');
+        }
+
+        $projetos = [];
+        $resultado = $stmt->get_result();
+        while ($linha = $resultado->fetch_assoc()) {
+            $projetos[] = [
+                'id' => (int) $linha['id'],
+                'nome' => $linha['nome'],
+                'descricao' => $linha['descricao'],
+                'views' => (int) $linha['views'],
+                'curtidas' => $linha['curtidas'] === null ? null : (int) $linha['curtidas'],
+                'comentarios' => (int) $linha['comentarios'],
+                'avaliacao' => round((float) $linha['avaliacao'], 1),
+            ];
+        }
+        $stmt->close();
+        return $projetos;
+    }
+
+    /**
      * Busca o projeto pelo link apenas se ele estiver público.
      * Retorna o objeto completo ou null se não existir/não estiver visível.
      */
