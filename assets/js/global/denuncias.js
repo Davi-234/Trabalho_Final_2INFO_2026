@@ -1,3 +1,4 @@
+// Controla a janela de denúncia e envia o motivo ao servidor.
 const dialogoDenuncia = document.getElementById('dialogo-denuncia');
 const formularioDenuncia = document.getElementById('formulario-denuncia');
 const mensagemDenuncia = document.getElementById('mensagem-denuncia');

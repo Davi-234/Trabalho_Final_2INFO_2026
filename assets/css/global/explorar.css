@@ -260,6 +260,7 @@ main {
 
 @media (max-width: 900px) {
 
+    /* Remove a coluna lateral e usa toda a largura dos resultados. */
     #resultados.filtros-abertos {
         grid-template-columns: 1fr;
     }

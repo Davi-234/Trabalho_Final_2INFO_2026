@@ -1,3 +1,4 @@
+// Cria um projeto novo ou carrega dados existentes para edição.
 const formularioProjeto = document.getElementById("form");
 const mensagemProjeto = document.getElementById("mensagem-projeto");
 const endpointProjeto = "../../backend/controladores/cadastrarProjetos.php";

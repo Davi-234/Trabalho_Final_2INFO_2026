@@ -1,3 +1,4 @@
+// Lista projetos vindos da API e controla busca, filtros e paginação.
 const projetosPorPagina = 10;
 let paginaAtual = 1;
 let requisicaoAtual;
@@ -15,6 +16,7 @@ const botaoFiltros = document.getElementById('toggle-filtros');
 const containerFiltros = document.getElementById('filtros-container');
 const secaoResultados = document.getElementById('resultados');
 
+// O painel abre ou fecha sem recarregar a página.
 botaoFiltros.addEventListener('click', () => {
     const abrirFiltros = botaoFiltros.getAttribute('aria-expanded') !== 'true';
 
@@ -63,6 +65,7 @@ async function carregarPagina(pagina = 1) {
     }
 }
 
+// Monta os cards a partir dos dados recebidos pela API.
 function renderizarProjetos(projetos) {
     listaProjetos.replaceChildren();
 

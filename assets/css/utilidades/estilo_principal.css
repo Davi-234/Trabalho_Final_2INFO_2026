@@ -39,6 +39,7 @@ body {
 
 /* ===================== FOOTER ===================== */
 #footer {
+    /* Mantém o rodapé visível na parte inferior da tela. */
     position: fixed;
     bottom: 0;
     left: 0;

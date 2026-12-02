@@ -1,4 +1,5 @@
 <?php
+// Página dinâmica de exploração: prepara a sessão e troca opções pela conta atual.
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
 iniciarSessaoProtegida();
 

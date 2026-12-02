@@ -1,3 +1,4 @@
+// Solicita ao servidor um link de recuperação para o e-mail informado.
 const formularioRecuperacao = document.getElementById("recuperar-form");
 const mensagemRecuperacao = document.getElementById("mensagem-recuperacao");
 

@@ -205,6 +205,7 @@ Lateral direita estilo dashboard
 @media (max-width: 900px) {
 
     main {
+        /* Empilha o formulário e mostra a prévia primeiro. */
         grid-template-columns: 1fr;
     }
 

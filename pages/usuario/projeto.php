@@ -1,4 +1,5 @@
 <?php
+// Formulário de cadastro ou edição de projeto com pré-visualização.
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
 verificarUsuarioLogado();
 $csrfToken = pegarTokenDeSeguranca();

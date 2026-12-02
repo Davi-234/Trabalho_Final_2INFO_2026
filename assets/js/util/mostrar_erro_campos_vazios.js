@@ -1,3 +1,4 @@
+// Mostra ou esconde a mensagem associada a um campo inválido.
 function mostrar_erro(input) {
   $(input.attr("mensagem_correspondente")).addClass("visivel");
 }

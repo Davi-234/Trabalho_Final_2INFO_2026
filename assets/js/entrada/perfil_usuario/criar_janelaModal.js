@@ -1,3 +1,4 @@
+// Cria a janela usada para editar dados antigos do perfil.
 $("#editar_dados").on("click", function () {
   const modal_window = $(`
     <div id="tela_modal">

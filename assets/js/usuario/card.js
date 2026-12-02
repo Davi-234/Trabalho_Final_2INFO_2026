@@ -1,3 +1,4 @@
+// Lista os projetos do usuário e permite editar ou excluir cada um.
 const endpointProjetos = "../../backend/controladores/cadastrarProjetos.php";
 const tokenCsrf = document.querySelector('meta[name="csrf-token"]').content;
 

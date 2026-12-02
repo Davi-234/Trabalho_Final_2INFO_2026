@@ -1,3 +1,4 @@
+// Mostra e decide denúncias pendentes; ações exigem confirmação e token CSRF.
 const adminApi = '../../backend/controladores/admin.php';
 
 function mostrarMensagem(elemento, mensagem) {

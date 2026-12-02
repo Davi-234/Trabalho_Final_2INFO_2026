@@ -1,3 +1,4 @@
+// Envia o formulário de login e muda para a página inicial em caso de sucesso.
 const form = document.getElementById("form-login");
 const mensagemLogin = document.getElementById("mensagem-login");
 const botaoLogin = form.querySelector('button[type="submit"]');

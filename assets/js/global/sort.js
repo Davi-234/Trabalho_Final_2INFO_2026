@@ -1,3 +1,4 @@
+// Dados de exemplo e regras antigas de ordenação dos cards.
 /*
 Objeto javascript dos projetos = {
 id: ,

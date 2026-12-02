@@ -1,3 +1,4 @@
+// Busca textual local usada pela versão antiga da tela de exploração.
 let paginaAtual = 1;
 
 const projetosPorPagina = 10;

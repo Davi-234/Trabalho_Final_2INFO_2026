@@ -1,4 +1,5 @@
 <?php
+// Perfil público preenchido com dados vindos da sessão e das consultas PHP.
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
 iniciarSessaoProtegida();
 $ehAdministrador = ($_SESSION['usuario_tipo'] ?? null) === 'adm';

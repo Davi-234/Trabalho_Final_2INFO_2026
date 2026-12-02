@@ -1,3 +1,4 @@
+// Troca a inicial por uma foto real quando o avatar termina de carregar.
 const imagemPerfil = document.getElementById("perfil-imagem");
 const inicialPerfil = document.getElementById("perfil-inicial");
 

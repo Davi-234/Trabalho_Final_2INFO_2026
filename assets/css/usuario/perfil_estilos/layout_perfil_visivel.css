@@ -1,4 +1,5 @@
 @media (min-width:850px) {
+    /* Divide o perfil em dados pessoais e projetos lado a lado. */
     main {
         margin-top: 2%;
         display: grid;

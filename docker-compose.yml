@@ -9,8 +9,10 @@ services:
       MYSQL_USER: ${MYSQL_USER:?Configure MYSQL_USER no .env}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Configure MYSQL_PASSWORD no .env}
     ports:
+      # Permite acessar o banco apenas neste computador.
       - "127.0.0.1:3307:3306"
     volumes:
+      # Guarda os dados do banco mesmo após reiniciar o container.
       - devshare_mysql:/var/lib/mysql
 
 volumes:

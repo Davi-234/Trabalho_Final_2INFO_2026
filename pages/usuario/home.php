@@ -1,4 +1,5 @@
 <?php
+// Página inicial do usuário com resumo da conta e seus projetos.
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
 verificarUsuarioLogado();
 require_once __DIR__ . '/../../backend/dao/dao.php';

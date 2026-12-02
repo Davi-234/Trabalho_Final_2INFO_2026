@@ -1,3 +1,4 @@
+// Alterna a visibilidade dos campos marcados para mostrar ou ocultar senha.
 document.querySelectorAll("[data-alternar-senha]").forEach(botao => {
     const campo = document.getElementById(botao.getAttribute("aria-controls"));
     if (!(campo instanceof HTMLInputElement)) {

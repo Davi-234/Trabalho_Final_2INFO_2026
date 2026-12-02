@@ -1,3 +1,4 @@
+// Atualiza a pré-visualização conforme o usuário digita ou escolhe opções.
 function alterar_PreVisualizacao(input_selecionado) {
   if (!input_selecionado) {
     return;

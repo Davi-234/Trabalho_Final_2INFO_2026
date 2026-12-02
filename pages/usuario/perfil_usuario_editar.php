@@ -1,4 +1,5 @@
 <?php
+// Formulário privado para editar dados e segurança da conta.
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
 verificarUsuarioLogado();
 $csrfToken = pegarTokenDeSeguranca();

@@ -1,3 +1,4 @@
+// Cadastro em etapas: valida a senha e envia todos os dados ao concluir.
 const form = document.getElementById("form-cadastro");
 const mensagemCadastro = document.getElementById("mensagem-cadastro");
 
@@ -14,6 +15,7 @@ const progressBar =
 
 let etapaAtual = 0;
 
+// Exibe mensagens sem alterar os campos já preenchidos.
 function mostrarMensagemCadastro(texto, erro = false) {
     mensagemCadastro.textContent = texto;
     mensagemCadastro.hidden = texto === "";

@@ -48,6 +48,7 @@
    ========================================================= */
 
 main {
+    /* A coluna fixa contém o menu do usuário. */
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
 
@@ -162,6 +163,7 @@ main {
    ========================================================= */
 
 #lista-projetos {
+    /* Ajusta a quantidade de cards conforme a largura disponível. */
     display: grid;
 
     grid-template-columns: repeat(auto-fit,
@@ -530,6 +532,7 @@ a:hover {
 @media (max-width: 900px) {
 
     main {
+        /* Em telas menores, o menu passa para cima dos projetos. */
         grid-template-columns: 1fr;
     }
 

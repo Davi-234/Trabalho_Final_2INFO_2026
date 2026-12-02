@@ -1,4 +1,5 @@
 main {
+    /* Sidebar administrativa ao lado da lista de denúncias. */
     max-width: 1440px;
     margin: 0 auto;
     padding: 32px clamp(18px, 4vw, 48px);
@@ -209,6 +210,7 @@ header form button {
 }
 
 @media (max-width: 700px) {
+    /* Empilha a navegação e mantém os controles ocupando a largura. */
     main {
         grid-template-columns: 1fr;
         gap: 18px;

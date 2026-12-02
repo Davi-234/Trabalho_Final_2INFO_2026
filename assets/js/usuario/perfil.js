@@ -1,3 +1,4 @@
+// Carrega e altera dados, senha e imagem do perfil do usuário.
 const formularioPerfil = document.getElementById("perfil-form");
 const endpointPerfil = "../../backend/controladores/perfil.php";
 const mensagemPerfil = document.getElementById("mensagem-perfil");
@@ -14,6 +15,7 @@ const campoConfirmacaoSenha = document.getElementById("senha-confirmacao");
 const mensagemConfirmacaoSenha = document.getElementById("mensagem-confirmacao-senha");
 let fotoPerfilAtual = null;
 
+// Atualiza a mensagem geral do perfil e seu estilo de erro.
 function mostrarMensagemPerfil(texto, erro = false) {
     mensagemPerfil.textContent = texto;
     mensagemPerfil.classList.toggle("erro", erro);

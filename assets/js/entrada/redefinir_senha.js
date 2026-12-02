@@ -1,3 +1,4 @@
+// Valida o token e a nova senha antes de redefini-la no servidor.
 const formularioRedefinicao = document.getElementById("redefinir-form");
 const mensagemRedefinicao = document.getElementById("mensagem-redefinicao");
 const campoSenhaRedefinicao = document.getElementById("senha");

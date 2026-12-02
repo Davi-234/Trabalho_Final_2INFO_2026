@@ -178,6 +178,7 @@ input {
     display: none;
 }
 
+/* Confirma ações sensíveis antes de enviar os dados. */
 #dialogo-senha {
     width: min(420px, calc(100% - 32px));
     padding: 24px;

@@ -1,3 +1,4 @@
+// Estima a força da senha e verifica se ela atende às regras básicas.
 // --------------------------- Calculo de Entropia --------------------------- //
 function tempo_quebra_senha(entropia) {
   const tempoSegundos = Math.pow(2, entropia - 1) / 100;
