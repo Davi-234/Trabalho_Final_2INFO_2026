@@ -1,8 +1,13 @@
 <?php
 require_once __DIR__ . '/../../backend/seguranca/sessao.php';
+<<<<<<< HEAD
 
 exigirUsuarioAutenticado();
 $csrfToken = obterTokenCsrf();
+=======
+verificarUsuarioLogado();
+$csrfToken = pegarTokenDeSeguranca();
+>>>>>>> origin/joao-feature
 ?>
 
 <!DOCTYPE html>

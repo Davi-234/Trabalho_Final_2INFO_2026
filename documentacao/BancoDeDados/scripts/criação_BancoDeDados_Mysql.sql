@@ -9,18 +9,73 @@ SET UNIQUE_CHECKS = 0;
 SET @OLD_FOREIGN_KEY_CHECKS = @@FOREIGN_KEY_CHECKS;
 SET FOREIGN_KEY_CHECKS = 0;
 
+<<<<<<< HEAD
 SET @OLD_SQL_MODE = @@SQL_MODE;
 SET SQL_MODE = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
+=======
+-- -----------------------------------------------------
+-- Table `dev_share`.`usuario`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `dev_share`.`usuario` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `nome` VARCHAR(100) NOT NULL,
+  `email` VARCHAR(255) NOT NULL UNIQUE,
+  `senha_hash` VARCHAR(255) NOT NULL,
+  `link_github` VARCHAR(255) NULL,
+  `link_linkedin` VARCHAR(255) NULL,
+  `perfil_lattes` VARCHAR(300) NULL,
+  `tipo` ENUM('adm', 'comum') NOT NULL,
+  `foto_perfil` VARCHAR(300) NULL DEFAULT NULL,
+  `email_confirmado` TINYINT(1) NOT NULL DEFAULT 1,
+  `token_confirmacao_hash` CHAR(64) NULL,
+  `token_confirmacao_expira_em` DATETIME NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE INDEX `email_unique` (`email` ASC) VISIBLE,
+  UNIQUE INDEX `link_github_unique` (`link_github` ASC) VISIBLE,
+  UNIQUE INDEX `link_linkedin_unique` (`link_linkedin` ASC) VISIBLE,
+  UNIQUE INDEX `token_confirmacao_hash_unique` (`token_confirmacao_hash` ASC) VISIBLE)
+ENGINE = InnoDB
+DEFAULT CHARACTER SET = utf8mb3;
+>>>>>>> origin/joao-feature
 
 -- =====================================================
 -- SCHEMA
 -- =====================================================
 
+<<<<<<< HEAD
 CREATE SCHEMA IF NOT EXISTS `dev_share`
 DEFAULT CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
 
 USE `dev_share`;
+=======
+-- -----------------------------------------------------
+-- Table `dev_share`.`projeto`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `dev_share`.`projeto` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `visibilidade` TINYINT NOT NULL,
+  `data_criacao` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `descricao` VARCHAR(500) NOT NULL,
+  `data_atualizacao` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `nome` VARCHAR(200) NOT NULL,
+  `status` ENUM('em_desenvolvimento', 'completo', 'pausado') NOT NULL,
+  `nivel` ENUM('iniciante', 'intermediario', 'avancado') NOT NULL,
+  `imagem_projeto` VARCHAR(300) NULL,
+  `views` INT NOT NULL,
+  `link_repositorio` VARCHAR(255) NOT NULL,
+  `usuario_id` INT NOT NULL,
+  PRIMARY KEY (`id`),
+  INDEX `fk_projeto_usuario_idx` (`usuario_id` ASC) VISIBLE,
+  UNIQUE INDEX `uk_projeto_usuario_nome` (`usuario_id` ASC, `nome` ASC) VISIBLE,
+  CONSTRAINT `fk_projeto_usuario`
+    FOREIGN KEY (`usuario_id`)
+    REFERENCES `dev_share`.`usuario` (`id`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE)
+ENGINE = InnoDB
+DEFAULT CHARACTER SET = utf8mb3;
+>>>>>>> origin/joao-feature
 
 -- =====================================================
 -- TABELA: USUARIO
@@ -43,7 +98,7 @@ CREATE TABLE IF NOT EXISTS `usuario` (
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `dev_share`.`avaliacao` (
   `id` INT NOT NULL AUTO_INCREMENT,
-  `nota` INT UNSIGNED NOT NULL CHECK (`nota` <= 10),
+  `nota` INT UNSIGNED NOT NULL CHECK (`nota` BETWEEN 1 AND 5),
   `data_criacao` TIMESTAMP NOT NULL DEFAULT  CURRENT_TIMESTAMP,
   `projeto_id` INT NOT NULL,
   `usuario_id` INT NOT NULL,

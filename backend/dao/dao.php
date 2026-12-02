@@ -1,5 +1,6 @@
 <?php
 
+<<<<<<< HEAD
 require_once __DIR__ . '/../modelos/model.php';
 require_once __DIR__ . '/../configuracao/conexao.php';
 
@@ -1986,3 +1987,10 @@ class AvaliacaoDAO
         return (int) $linha[0];
     }
 }
+=======
+require_once __DIR__ . '/UsuarioDAO.php';
+require_once __DIR__ . '/ProjetoDAO.php';
+require_once __DIR__ . '/ComentarioDAO.php';
+require_once __DIR__ . '/DenunciaDAO.php';
+require_once __DIR__ . '/AvaliacaoDAO.php';
+>>>>>>> origin/joao-feature

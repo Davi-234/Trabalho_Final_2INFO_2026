@@ -1,16 +1,21 @@
 <?php
 require_once __DIR__ . '/../seguranca/sessao.php';
-iniciarSessaoSegura();
+require_once __DIR__ . '/../utilidades/util.php';
+iniciarSessaoProtegida();
 
 if (
     $_SERVER['REQUEST_METHOD'] !== 'POST' ||
-    !tokenCsrfValido($_POST['csrf_token'] ?? null)
+    !tokenDeSegurancaValido($_POST['csrf_token'] ?? null)
 ) {
     http_response_code(400);
     exit('Solicitação inválida.');
 }
 
 $eraAdministrador = ($_SESSION['usuario_tipo'] ?? null) === 'adm';
+$usuarioId = isset($_SESSION['usuario_id']) && is_int($_SESSION['usuario_id'])
+    ? $_SESSION['usuario_id']
+    : null;
+registrarAtividade('logout', $usuarioId);
 $_SESSION = [];
 
 if (ini_get('session.use_cookies')) {

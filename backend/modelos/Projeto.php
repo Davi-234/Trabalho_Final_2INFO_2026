@@ -54,55 +54,55 @@ class Projeto extends Denunciado
         $this->tags = $tags;
     }
 
-    public function getId(): int
+    public function pegarId(): int
     {
         return $this->id;
     }
 
 
-    public function setDono(Usuario $dono): void
+    public function mudarDono(Usuario $dono): void
     {
         $this->dono = $dono;
     }
 
 
-    public function getDono(): Usuario
+    public function pegarDono(): Usuario
     {
         return $this->dono;
     }
 
 
-    public function setTitulo(string $titulo): void
+    public function mudarTitulo(string $titulo): void
     {
         $this->titulo = $titulo;
     }
 
 
-    public function getTitulo(): string
+    public function pegarTitulo(): string
     {
         return $this->titulo;
     }
 
 
-    public function setDescricao(string $descricao): void
+    public function mudarDescricao(string $descricao): void
     {
         $this->descricao = $descricao;
     }
 
 
-    public function getDescricao(): string
+    public function pegarDescricao(): string
     {
         return $this->descricao;
     }
 
 
-    public function aumentarViews(): void
+    public function aumentarVisualizacoes(): void
     {
         $this->views++;
     }
 
 
-    public function decrementarViews(): void
+    public function diminuirVisualizacoes(): void
     {
         if ($this->views > 0) {
             $this->views--;
@@ -110,25 +110,25 @@ class Projeto extends Denunciado
     }
 
 
-    public function setViews(int $views): void
+    public function mudarVisualizacoes(int $views): void
     {
         $this->views = $views;
     }
 
 
-    public function getViews(): int
+    public function pegarVisualizacoes(): int
     {
         return $this->views;
     }
 
 
-    public function setTecnologias(array $tecnologias): void
+    public function mudarTecnologias(array $tecnologias): void
     {
         $this->tecnologias = $tecnologias;
     }
 
 
-    public function getTecnologias(): array
+    public function pegarTecnologias(): array
     {
         return $this->tecnologias;
     }
@@ -140,13 +140,13 @@ class Projeto extends Denunciado
     }
 
 
-    public function setTags(array $tags): void
+    public function mudarTags(array $tags): void
     {
         $this->tags = $tags;
     }
 
 
-    public function getTags(): array
+    public function pegarTags(): array
     {
         return $this->tags;
     }
@@ -170,31 +170,31 @@ class Projeto extends Denunciado
     }
 
 
-    public function isPublico(): bool
+    public function ehPublico(): bool
     {
         return $this->visibilidade;
     }
 
 
-    public function setDataCriacao(DateTime $data_criacao): void
+    public function mudarDataCriacao(DateTime $data_criacao): void
     {
         $this->data_criacao = $data_criacao;
     }
 
 
-    public function getDataCriacao(): DateTime
+    public function pegarDataCriacao(): DateTime
     {
         return $this->data_criacao;
     }
 
 
-    public function setDataAtualizacao(DateTime $data_atualizacao): void
+    public function mudarDataAtualizacao(DateTime $data_atualizacao): void
     {
         $this->data_atualizacao = $data_atualizacao;
     }
 
 
-    public function getDataAtualizacao(): DateTime
+    public function pegarDataAtualizacao(): DateTime
     {
         return $this->data_atualizacao;
     }
@@ -206,60 +206,60 @@ class Projeto extends Denunciado
     }
 
 
-    public function setImagemProjeto(?string $imagem_projeto): void
+    public function mudarImagemDoProjeto(?string $imagem_projeto): void
     {
         $this->imagem_projeto = $imagem_projeto;
     }
 
 
-    public function getImagemProjeto(): ?string
+    public function pegarImagemDoProjeto(): ?string
     {
         return $this->imagem_projeto;
     }
 
 
-    public function setLinkRepositorio(string $link_repositorio): void
+    public function mudarLinkRepositorio(string $link_repositorio): void
     {
         $this->link_repositorio = $link_repositorio;
     }
 
 
-    public function getLinkRepositorio(): string
+    public function pegarLinkRepositorio(): string
     {
         return $this->link_repositorio;
     }
 
 
-    public function setStatus(StatusProjeto $status): void
+    public function mudarStatus(StatusProjeto $status): void
     {
         $this->status = $status;
     }
 
 
-    public function getStatus(): StatusProjeto
+    public function pegarStatus(): StatusProjeto
     {
         return $this->status;
     }
 
 
-    public function setNivel(NivelProjeto $nivel): void
+    public function mudarNivel(NivelProjeto $nivel): void
     {
         $this->nivel = $nivel;
     }
 
 
-    public function getNivel(): NivelProjeto
+    public function pegarNivel(): NivelProjeto
     {
         return $this->nivel;
     }
 
 
-    public function toString(): string
+    public function mostrarTexto(): string
     {
         return "Projeto: " .
             $this->titulo .
             ", dono: " .
-            $this->dono->getNome() .
+            $this->dono->pegarNome() .
             ", descrição: " .
             $this->descricao .
             ", status: " .

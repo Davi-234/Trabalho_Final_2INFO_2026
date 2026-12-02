@@ -1,7 +1,7 @@
 <?php
 
-require_once __DIR__ . "/Enumeracoes.php";
-require_once __DIR__ . "/Denunciado.php";
+require_once __DIR__ . '/Enumeracoes.php';
+require_once __DIR__ . '/Denunciado.php';
 
 class Usuario extends Denunciado
 {
@@ -9,11 +9,12 @@ class Usuario extends Denunciado
     private string $nome;
     private string $email;
     private string $senha;
-    private ?string $perfil_github;
-    private ?string $perfil_linkedin;
-    private ?string $perfil_lattes;
-    private ?string $foto_perfil;
+    private ?string $perfilGithub;
+    private ?string $perfilLinkedin;
+    private ?string $perfilLattes;
+    private ?string $fotoPerfil;
     private NivelUsuario $tipo;
+    private bool $emailConfirmado;
 
     public function __construct(
         string $nome,
@@ -23,123 +24,130 @@ class Usuario extends Denunciado
         ?string $perfil_linkedin = null,
         ?string $perfil_lattes = null,
         ?int $id = null,
-        ?string $foto_perfil = null
+        ?string $foto_perfil = null,
+        bool $email_confirmado = true
     ) {
         $this->id = $id;
         $this->nome = $nome;
         $this->email = $email;
         $this->senha = $senha;
-        $this->perfil_github = $perfil_github;
-        $this->perfil_linkedin = $perfil_linkedin;
-        $this->perfil_lattes = $perfil_lattes;
-        $this->foto_perfil = $foto_perfil;
+        $this->perfilGithub = $perfil_github;
+        $this->perfilLinkedin = $perfil_linkedin;
+        $this->perfilLattes = $perfil_lattes;
+        $this->fotoPerfil = $foto_perfil;
         $this->tipo = NivelUsuario::COMUM;
+        $this->emailConfirmado = $email_confirmado;
     }
 
-    public function getId(): int
+    public function pegarId(): int
     {
         return $this->id;
     }
 
-
-    public function setNome(string $nome): void
+    public function mudarNome(string $nome): void
     {
         $this->nome = $nome;
     }
 
-
-    public function getNome(): string
+    public function pegarNome(): string
     {
         return $this->nome;
     }
 
-
-    public function setEmail(string $email): void
+    public function mudarEmail(string $email): void
     {
         $this->email = $email;
     }
 
-
-    public function getEmail(): string
+    public function pegarEmail(): string
     {
         return $this->email;
     }
 
-
-    public function setSenha(string $senha): void
+    public function mudarSenha(string $senha): void
     {
         $this->senha = $senha;
     }
 
-
-    public function getSenha(): string
+    public function pegarSenha(): string
     {
         return $this->senha;
     }
 
-
-    public function setPerfilGithub(?string $perfil_github): void
+    public function mudarPerfilGithub(?string $perfilGithub): void
     {
-        $this->perfil_github = $perfil_github;
+        $this->perfilGithub = $perfilGithub;
     }
 
-
-    public function getPerfilGithub(): ?string
+    public function pegarPerfilGithub(): ?string
     {
+<<<<<<< HEAD
         return $this->perfil_github ?? "Não cadastrou";
+=======
+        return $this->perfilGithub;
+>>>>>>> origin/joao-feature
     }
 
-
-    public function setPerfilLinkedin(?string $perfil_linkedin): void
+    public function mudarPerfilLinkedin(?string $perfilLinkedin): void
     {
-        $this->perfil_linkedin = $perfil_linkedin;
+        $this->perfilLinkedin = $perfilLinkedin;
     }
 
-
-    public function getPerfilLinkedin(): ?string
+    public function pegarPerfilLinkedin(): ?string
     {
+<<<<<<< HEAD
         return $this->perfil_linkedin ?? "Não cadastrou";
+=======
+        return $this->perfilLinkedin;
+>>>>>>> origin/joao-feature
     }
 
-
-    public function setPerfilLattes(?string $perfil_lattes): void
+    public function mudarPerfilLattes(?string $perfilLattes): void
     {
-        $this->perfil_lattes = $perfil_lattes;
+        $this->perfilLattes = $perfilLattes;
     }
 
-
-    public function getPerfilLattes(): ?string
+    public function pegarPerfilLattes(): ?string
     {
+<<<<<<< HEAD
         return $this->perfil_lattes ?? "Não cadastrou";
+=======
+        return $this->perfilLattes;
+>>>>>>> origin/joao-feature
     }
 
-    public function setFotoPerfil(?string $foto_perfil): void
+    public function mudarFotoPerfil(?string $foto_perfil): void
     {
-        $this->foto_perfil = $foto_perfil;
+        $this->fotoPerfil = $foto_perfil;
     }
 
-    public function getFotoPerfil(): ?string
+    public function pegarFotoPerfil(): ?string
     {
-        return $this->foto_perfil;
+        return $this->fotoPerfil;
     }
 
-
-    public function setTipo(NivelUsuario $tipo): void
+    public function mudarTipo(NivelUsuario $tipo): void
     {
         $this->tipo = $tipo;
     }
 
-
-    public function getTipo(): NivelUsuario
+    public function pegarTipo(): NivelUsuario
     {
         return $this->tipo;
     }
 
-    public function toString(): string
+    public function emailConfirmado(): bool
     {
-        return "Usuário " .
-            $this->nome .
-            ", email: " .
-            $this->email;
+        return $this->emailConfirmado;
+    }
+
+    public function mudarEmailConfirmado(bool $emailConfirmado): void
+    {
+        $this->emailConfirmado = $emailConfirmado;
+    }
+
+    public function mostrarTexto(): string
+    {
+        return "Usuário {$this->nome}, email: {$this->email}";
     }
 }
