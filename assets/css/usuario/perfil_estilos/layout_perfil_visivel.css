@@ -1,10 +1,104 @@
+main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px clamp(12px, 3vw, 40px) 90px;
+}
+
+main .dados,
+main .projetos {
+    min-width: 0;
+}
+
+main fieldset {
+    min-width: 0;
+    margin: 0;
+}
+
+#dados_pessoais_perfil input,
+#dados_totais_projetos input {
+    text-overflow: ellipsis;
+}
+
+#dados_contato_perfil p {
+    overflow-wrap: anywhere;
+}
+
+#dados_contato_perfil a {
+    overflow-wrap: anywhere;
+}
+
+#dados_totais_projetos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#dados_totais_projetos dt {
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+#dados_totais_projetos label {
+    text-align: center;
+}
+
+#lista_projetos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 16px;
+}
+
+#lista_projetos .projeto {
+    min-width: 0;
+    margin: 0;
+}
+
+#lista_projetos .projeto .descricao {
+    overflow-wrap: anywhere;
+}
+
 @media (min-width:850px) {
     /* Divide o perfil em dados pessoais e projetos lado a lado. */
     main {
-        margin-top: 2%;
         display: grid;
-        grid-template-columns: 1fr 2fr;
-        grid-template-rows: repeat(1, 1fr);
-        grid-area: "dados projetos";
+        grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+        gap: 24px;
+        align-items: start;
+    }
+}
+
+@media (max-width: 849px) {
+    main {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+}
+
+@media (max-width: 600px) {
+    main {
+        padding: 16px 12px 82px;
+    }
+
+    #dados_totais_projetos {
+        grid-template-columns: 1fr;
+    }
+
+    #dados_totais_projetos dt {
+        width: 100%;
+        align-items: center;
+    }
+
+    #dados_totais_projetos input {
+        text-align: center;
+    }
+
+    #lista_projetos {
+        grid-template-columns: 1fr;
+    }
+
+    main fieldset {
+        padding: 16px 12px;
     }
 }

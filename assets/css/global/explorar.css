@@ -297,7 +297,7 @@ main {
     }
 
     main {
-        padding: 20px;
+        padding: 16px 12px 82px;
     }
 
     #buscador {
@@ -312,5 +312,31 @@ main {
     #buscador button,
     #buscador #toggle-filtros {
         width: 100%;
+    }
+
+    #busca {
+        margin-bottom: 18px;
+    }
+
+    #busca > header {
+        text-align: center;
+    }
+
+    #busca > header h2 {
+        font-size: 1.35rem;
+    }
+
+    #resultados {
+        gap: 16px;
+        padding-bottom: 70px;
+    }
+
+    #resultados-header {
+        text-align: center;
+    }
+
+    #projetos {
+        display: grid;
+        grid-template-columns: 1fr;
     }
 }

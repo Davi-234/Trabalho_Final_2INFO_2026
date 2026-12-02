@@ -36,6 +36,23 @@ body {
     flex-direction: column;
 }
 
+img,
+video,
+canvas {
+    max-width: 100%;
+}
+
+main {
+    width: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+    max-width: 100%;
+}
+
 
 /* ===================== FOOTER ===================== */
 #footer {
@@ -116,5 +133,13 @@ a:hover {
 
     to {
         opacity: 1;
+    }
+}
+
+@media (max-width: 768px) {
+    #footer {
+        position: static;
+        margin-top: auto;
+        padding: 12px;
     }
 }

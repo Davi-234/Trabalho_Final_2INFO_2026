@@ -242,12 +242,18 @@ try {
             $idDonoComentario = $coment->pegarDono()->pegarId();
             $nomeDonoComentario = htmlspecialchars($coment->pegarDono()->pegarNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             $conteudoComentario = htmlspecialchars($coment->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $inicialComentario = preg_match('/^./u', $coment->pegarDono()->pegarNome(), $correspondenciaComentario)
+              ? htmlspecialchars($correspondenciaComentario[0], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+              : '?';
             $dataComentarioObjeto = clone $coment->pegarDataPostagem();
             $dataComentarioObjeto->setTimezone($fusoHorarioExibicao);
             $dataComentario = htmlspecialchars($dataComentarioObjeto->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
-            echo '<article class="comentario">'
-              . '<header><p><strong>' . $nomeDonoComentario . '</strong></p><p>Publicado em: ' . $dataComentario . '</p></header>'
-              . '<section><p>' . nl2br($conteudoComentario) . '</p>';
+            echo '<article class="comentario comentario-principal">'
+              . '<header class="comentario-cabecalho">'
+              . '<div class="comentario-identidade"><span class="comentario-avatar" aria-hidden="true">' . $inicialComentario . '</span>'
+              . '<div><strong>' . $nomeDonoComentario . '</strong><time>' . $dataComentario . '</time></div></div>'
+              . '</header>'
+              . '<section class="comentario-corpo"><p>' . nl2br($conteudoComentario) . '</p>';
             $idComentario = (int) $coment->pegarId();
             if ($usuarioId !== null) {
               echo '<form class="form-resposta" id="form-resposta-' . $idComentario
@@ -260,7 +266,7 @@ try {
                 . '<p data-mensagem-resposta role="status" aria-live="polite"></p>'
                 . '</form>';
             }
-            echo '</section><footer><nav><ul>';
+            echo '</section><footer class="comentario-acoes"><nav><ul>';
             if (isset($_SESSION['usuario_id']) && $_SESSION['usuario_id'] === $idDonoComentario) {
               echo '<li><button type="button" data-editar-comentario data-id="' . (int) $coment->pegarId()
                 . '" data-conteudo="' . htmlspecialchars($coment->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
@@ -281,26 +287,40 @@ try {
             }
             echo '</ul></nav></footer>';
 
-            foreach ($coment->pegarFilhos() as $respostaComentario) {
-              $idDonoResposta = $respostaComentario->pegarDono()->pegarId();
-              $nomeDonoResposta = htmlspecialchars($respostaComentario->pegarDono()->pegarNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-              $conteudoResposta = htmlspecialchars($respostaComentario->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-              $dataRespostaObjeto = clone $respostaComentario->pegarDataPostagem();
-              $dataRespostaObjeto->setTimezone($fusoHorarioExibicao);
-              $dataResposta = htmlspecialchars($dataRespostaObjeto->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
-              echo '<article class="comentario resposta-comentario">'
-                . '<header><p><strong>' . $nomeDonoResposta . '</strong></p><p>Publicado em: ' . $dataResposta . '</p></header>'
-                . '<section><p>' . nl2br($conteudoResposta) . '</p></section>';
-              if (isset($_SESSION['usuario_id']) && $_SESSION['usuario_id'] === $idDonoResposta) {
-                echo '<footer><button type="button" data-editar-comentario data-id="' . (int) $respostaComentario->pegarId()
-                  . '" data-conteudo="' . htmlspecialchars($respostaComentario->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                  . '">Editar</button> <button type="button" data-excluir-comentario data-id="'
-                  . (int) $respostaComentario->pegarId() . '">Excluir</button></footer>';
-              } else {
-                echo '<footer><button type="button" data-denunciar data-tipo="comentario" data-id="'
-                  . (int) $respostaComentario->pegarId() . '">Denunciar comentário</button></footer>';
+            $respostas = $coment->pegarFilhos();
+            if ($respostas !== []) {
+              echo '<div class="respostas-comentario" role="list">'
+                . '<h4>Respostas (' . count($respostas) . ')</h4>';
+              foreach ($respostas as $respostaComentario) {
+                $idDonoResposta = $respostaComentario->pegarDono()->pegarId();
+                $nomeDonoResposta = htmlspecialchars($respostaComentario->pegarDono()->pegarNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $conteudoResposta = htmlspecialchars($respostaComentario->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $inicialResposta = preg_match('/^./u', $respostaComentario->pegarDono()->pegarNome(), $correspondenciaResposta)
+                  ? htmlspecialchars($correspondenciaResposta[0], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                  : '?';
+                $dataRespostaObjeto = clone $respostaComentario->pegarDataPostagem();
+                $dataRespostaObjeto->setTimezone($fusoHorarioExibicao);
+                $dataResposta = htmlspecialchars($dataRespostaObjeto->format('d/m/Y H:i'), ENT_QUOTES, 'UTF-8');
+                echo '<article class="comentario resposta-comentario" role="listitem">'
+                  . '<header class="comentario-cabecalho">'
+                  . '<div class="comentario-identidade"><span class="comentario-avatar" aria-hidden="true">' . $inicialResposta . '</span>'
+                  . '<div><strong>' . $nomeDonoResposta . '</strong><time>' . $dataResposta . '</time></div></div>'
+                  . '</header>'
+                  . '<section class="comentario-corpo"><p>' . nl2br($conteudoResposta) . '</p></section>';
+                echo '<footer class="comentario-acoes"><nav><ul>';
+                if (isset($_SESSION['usuario_id']) && $_SESSION['usuario_id'] === $idDonoResposta) {
+                  echo '<li><button type="button" data-editar-comentario data-id="' . (int) $respostaComentario->pegarId()
+                    . '" data-conteudo="' . htmlspecialchars($respostaComentario->pegarConteudo(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                    . '">Editar</button></li>'
+                    . '<li><button type="button" data-excluir-comentario data-id="' . (int) $respostaComentario->pegarId()
+                    . '">Excluir</button></li>';
+                } else {
+                  echo '<li><button type="button" data-denunciar data-tipo="comentario" data-id="'
+                    . (int) $respostaComentario->pegarId() . '">Denunciar resposta</button></li>';
+                }
+                echo '</ul></nav></footer></article>';
               }
-              echo '</article>';
+              echo '</div>';
             }
 
             echo '</article>';

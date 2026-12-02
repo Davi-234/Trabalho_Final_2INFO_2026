@@ -4,9 +4,10 @@
 CENTRALIZA conteúdo e define largura confortável
 */
 main {
-    max-width: 900px;
+    max-width: 1000px;
+    width: 100%;
     margin: 0 auto;
-    padding: 20px 20px 70px 20px;
+    padding: 20px 20px 90px;
 
     display: flex;
     flex-direction: column;
@@ -23,6 +24,16 @@ main {
     padding: 25px;
 
     animation: fadeUp 0.8s ease;
+    min-width: 0;
+}
+
+#projeto header,
+#projeto section,
+#projeto p,
+#projeto h2,
+#projeto h3 {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* Header do projeto */
@@ -258,57 +269,90 @@ Coração feito com pseudo-elementos
 
 /* ===================== LISTA DE COMENTÁRIOS ===================== */
 
-/*
-Design inovador:
-- estilo timeline
-- barra lateral simulando thread
-*/
+/* Estrutura visual da thread de comentários */
 
 #lista-comentarios {
     margin-top: 20px;
 
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
 }
 
 /* Comentário */
 .comentario {
-    display: flex;
-    gap: 15px;
-
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
     position: relative;
+    min-width: 0;
 }
 
-/* Linha lateral (efeito thread) */
-.comentario::before {
-    content: "";
-    position: absolute;
-
-    left: 10px;
-    top: 0;
-
-    width: 2px;
-    height: 100%;
-
-    background-color: var(--border);
+.comentario-principal {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-secondary);
 }
 
-/* Avatar fake */
-.comentario header strong::before {
-    content: "👤 ";
+.comentario-cabecalho {
+    display: block;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    animation: none;
+}
+
+.comentario-identidade {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.comentario-identidade > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.comentario-identidade strong {
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.comentario-identidade time {
+    margin-top: 2px;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+}
+
+.comentario-avatar {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--bg-tertiary);
+    color: var(--accent);
+    font-weight: 700;
+    text-transform: uppercase;
 }
 
 /* Caixa do comentário */
-.comentario section {
+.comentario-corpo {
     background-color: var(--bg-secondary);
-
     padding: 15px;
     border-radius: 10px;
-
     border: 1px solid var(--border);
+    min-width: 0;
+}
 
-    flex: 1;
+.comentario-corpo p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 /* Header comentário */
@@ -318,14 +362,29 @@ Design inovador:
 }
 
 /* Footer ações */
-.comentario footer ul {
-    display: flex;
-    gap: 15px;
-    list-style: none;
-
-    margin-top: 10px;
+.comentario-acoes {
+    min-width: 0;
 }
 
+.comentario-acoes nav,
+.comentario-acoes ul,
+.comentario-acoes li {
+    min-width: 0;
+}
+
+.comentario-acoes nav {
+    width: 100%;
+}
+
+.comentario footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    list-style: none;
+    margin: 0;
+}
+
+.comentario-acoes button,
 .comentario button[data-responder] {
     padding: 0;
     color: var(--accent);
@@ -335,9 +394,36 @@ Design inovador:
     cursor: pointer;
 }
 
+.comentario-acoes button:hover,
 .comentario button[data-responder]:hover {
     color: var(--accent-hover);
     text-decoration: underline;
+}
+
+.respostas-comentario {
+    display: grid;
+    gap: 10px;
+    margin: 2px 0 0 28px;
+    padding: 14px 0 0 18px;
+    border-left: 2px solid var(--border);
+}
+
+.respostas-comentario h4 {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    letter-spacing: 0.02em;
+}
+
+.resposta-comentario {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-tertiary);
+}
+
+.resposta-comentario .comentario-corpo {
+    padding: 12px;
+    background: var(--bg-secondary);
 }
 
 .form-resposta {
@@ -417,12 +503,100 @@ Design inovador:
 @media (max-width: 768px) {
 
     main {
-        padding: 20px;
+        padding: 16px 14px 82px;
+    }
+
+    #projeto {
+        padding: 18px 14px;
+    }
+
+    #projeto header h2 {
+        font-size: 1.45rem;
+    }
+
+    #interacoes-container,
+    #estatisticas-e-denunciar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    #avaliacao form {
+        flex-wrap: wrap;
+    }
+
+    #curtir #coracao {
+        margin-left: 0;
+    }
+
+    #estatisticas {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px 16px;
     }
 
     #estatisticas {
         flex-direction: column;
         gap: 5px;
+    }
+
+    #denunciar button,
+    #avaliacao button {
+        width: 100%;
+    }
+
+    #avaliacao form p {
+        width: 100%;
+    }
+
+    .comentario {
+        gap: 8px;
+    }
+
+    .comentario-principal {
+        padding: 12px;
+    }
+
+    .comentario section {
+        padding: 12px;
+    }
+
+    .comentario-avatar {
+        width: 34px;
+        height: 34px;
+        flex-basis: 34px;
+    }
+
+    .respostas-comentario {
+        margin-left: 10px;
+        padding-left: 10px;
+    }
+
+    .comentario-acoes ul {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .comentario-acoes li {
+        width: 100%;
+    }
+
+    .comentario-acoes button {
+        width: 100%;
+        min-height: 36px;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        text-align: center;
+    }
+
+    .form-resposta > div {
+        flex-direction: column;
+    }
+
+    .form-resposta button {
+        width: 100%;
     }
 }
 

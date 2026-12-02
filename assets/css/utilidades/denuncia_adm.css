@@ -1,7 +1,7 @@
 main {
     max-width: 900px;
     margin: 0 auto;
-    padding: 30px 20px;
+    padding: 30px 20px 90px;
 
     display: flex;
     flex-direction: column;
@@ -84,4 +84,46 @@ footer nav ul li button {
 
 footer nav ul li button:hover {
     background-color: var(--accent-hover);
+}
+
+#denuncia footer nav,
+#denuncia footer ul,
+#denuncia footer li {
+    width: 100%;
+}
+
+#denuncia footer ul {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    list-style: none;
+}
+
+#denuncia footer button {
+    width: 100%;
+}
+
+@media (max-width: 600px) {
+    main {
+        padding: 16px 12px 82px;
+    }
+
+    #denuncia {
+        padding: 18px 14px;
+    }
+
+    #denuncia header h2 {
+        font-size: 1.35rem;
+        overflow-wrap: anywhere;
+    }
+
+    #denuncia footer ul {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #denuncia footer li {
+        flex: 1 1 auto;
+    }
 }

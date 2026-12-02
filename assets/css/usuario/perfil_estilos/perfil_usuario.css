@@ -31,6 +31,15 @@ main{
     padding-bottom: 60px;
 }
 
+#perfil-form {
+    width: min(760px, 100%);
+    margin: 0 auto;
+}
+
+#btns_alterar {
+    flex-wrap: wrap;
+}
+
 #foto-perfil {
     display: flex;
     flex-direction: column;
